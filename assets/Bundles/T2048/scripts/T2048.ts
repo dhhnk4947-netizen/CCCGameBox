@@ -61,11 +61,11 @@ export class T2048 extends GameItem {
     private _touchStartPos: { x: number, y: number } = { x: 0, y: 0 };
 
     onShow(): void {
-        this.eventManager.on(T2048GlobalContext.EventMsg.RESTART_GAME, this.onClickRestartBtn.bind(this));
+        this.eventManager.on(T2048GlobalContext.EventMsg.RESTART_GAME, this.onClickRestartBtn, this);
     }
 
     onHide(): void {
-        this.eventManager.off(T2048GlobalContext.EventMsg.RESTART_GAME, this.onClickRestartBtn.bind(this));
+        this.eventManager.off(T2048GlobalContext.EventMsg.RESTART_GAME, this.onClickRestartBtn);
     }
 
     onMount(): void {

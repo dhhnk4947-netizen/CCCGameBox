@@ -14,7 +14,7 @@ const config: { [key: string]: MineralItem } = {
     "TH10008": { weight: 0.5, value: 600 },
     "TH10009": { weight: 2, value: 20 },
     "TH100010": { weight: 1, value: 7 },
-    "TH100011": { weight: 0, value: 0 },
+    "TH100011": { weight: 0, value: 0, awaitTime: 1000 },
     "TH100012": { weight: 0.5, value: 1 },
     "TH100013": { weight: 0, value: 0 },
     "TH100014": { weight: 1, value: 2 },   // 蜗牛

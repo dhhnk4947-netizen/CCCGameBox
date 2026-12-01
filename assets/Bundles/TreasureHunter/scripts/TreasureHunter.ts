@@ -4,8 +4,8 @@ import { Path } from '../../Common/Tea/decorators/tea.decorators';
 import { GameMapper } from '../../Common/Tea/UI/GameMapper';
 import { SCREEN_TYPE } from '../../Common/Tea/UI/UIPage';
 import { Autowired } from '../../Common/Tea/Util/SingletonFactory';
-import { TreasureHunterMineralConfig } from './mineral/TreasureHunterMineralConfig';
-import { MineralItem } from './mineral/MineralItem';
+import { TreasureHunterMineralConfig } from './game/TreasureHunterMineralConfig';
+import { MineralItem } from './game/MineralItem';
 const { ccclass, property } = _decorator;
 
 enum RopeStatus {
@@ -13,7 +13,8 @@ enum RopeStatus {
     AVAILABLE,
     DOWN,
     UP,
-    MINERAL
+    MINERAL,
+    AWAIT
 }
 
 const minRopeSize = 60;
@@ -57,6 +58,7 @@ export class TreasureHunter extends GameItem {
     _mineralItem: MineralItem = null;
     _score: number = 0;
 
+    _awaitTimer: number = 0;
     get score() {
         return this._score;
     }
@@ -98,9 +100,11 @@ export class TreasureHunter extends GameItem {
                 this.clawSkeleton.setAnimation(0, "open", false);
             },
             [RopeStatus.MINERAL]: () => {
+                this.miner.setAnimation(0, "turn_rope", true);
+            },
+            [RopeStatus.AWAIT]: () => {
                 this.clawSkeleton.timeScale = 0.5;
                 this.clawSkeleton.setAnimation(0, "hold_closed", false);
-                this.miner.setAnimation(0, "turn_rope", true);
             },
         }
 
@@ -149,11 +153,16 @@ export class TreasureHunter extends GameItem {
             this.speedMult = 1.0 / config.weight;
             const nod = this.treasureHunterMineralConfig.getMineral(key);
             this.mineralBase.addChild(nod);
-            this.ropeState = RopeStatus.MINERAL;
             this._mineralItem = config;
-            return;
+            if (this._mineralItem.awaitTime && this._mineralItem.awaitTime > 0) {
+                this._awaitTimer = Date.now() + this._mineralItem.awaitTime;
+                this.ropeState = RopeStatus.AWAIT;
+            } else {
+                this.ropeState = RopeStatus.MINERAL;
+            }
+            return
         }
-        if (otherCollider.tag == 3) {
+        if (otherCollider.tag == 20) {
             this.speedMult = 3;
             this.ropeState = RopeStatus.UP;
             return;
@@ -208,6 +217,11 @@ export class TreasureHunter extends GameItem {
                     break;
                 }
                 this.refreshRopeSize(-dt);
+                break;
+            case RopeStatus.AWAIT:
+                if (Date.now() >= this._awaitTimer) {
+                    this.ropeState = RopeStatus.MINERAL;
+                }
                 break;
         }
     }

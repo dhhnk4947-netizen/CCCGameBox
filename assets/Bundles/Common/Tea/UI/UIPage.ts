@@ -62,6 +62,16 @@ export default class UIPage {
         this.adapt();
     }
 
+    private _refreshLayout() {
+        const { width, height } = screen.windowSize;
+
+        if (width > height) {
+            this._screen_type = SCREEN_TYPE.LANDSCAPE;
+        } else if (height > width) {
+            this._screen_type = SCREEN_TYPE.PORTRAIT;
+        }
+    }
+
     init(cb?) {
         this.FullLRU = new LRU<UIView>(MaxFullPage, this._deleteLRUFunc.bind(this));
         this.PopLRU = new LRU<UIView>(MaxPopPage, this._deleteLRUFunc.bind(this));
@@ -160,17 +170,14 @@ export default class UIPage {
     }
 
     initAdapt() {
-        this._screen_type = MAIN_SCREEN_TYPE;
-        view.setOrientation(MAIN_SCREEN_TYPE);
-        this.adapt(true);
-        if (sys.platform != sys.Platform.IOS && sys.platform != sys.Platform.ANDROID) {
-            view.on('canvas-resize', this.adapt, this);
-        }
+        this._refreshLayout();
+        this.switchToScreen(MAIN_SCREEN_TYPE);
+        view.on('canvas-resize', this.adapt, this);
 
     }
 
-    private adapt(isFirst: boolean = false) {
-        let visibleSize = isFirst ? view.getVisibleSize() : screen.windowSize;
+    private adapt() {
+        let visibleSize = screen.windowSize;
         let resolutionSize = view.getDesignResolutionSize();
         resolutionSize = resolutionSize.width < resolutionSize.height ? resolutionSize : new math.Size(resolutionSize.height, resolutionSize.width);
         const proportion = visibleSize.height / visibleSize.width;
@@ -191,13 +198,6 @@ export default class UIPage {
             const canvasSize = canvas.getComponent(UITransform).contentSize;
             this.uiTrans.setContentSize(canvasSize);
             this.gameTrans.setContentSize(canvasSize);
-            // this.uiRoot.children.forEach(node => {
-            //     let trans = node.getComponent(UITransform);
-            //     if (!trans) {
-            //         trans = node.addComponent(UITransform);
-            //     }
-            //     trans.setContentSize(this.uiTrans.contentSize);
-            // });
         })
     }
 
@@ -245,25 +245,6 @@ export default class UIPage {
             Mount && Mount.call(ui);
             this._uiLoadingCache = ui;
         })
-        // TAssetManager.load(UIPath + uiName, bundleName, (err, assets) => {
-        //     if (err) {
-        //         ERROR("LOAD ERROR", uiName);
-        //         return;
-        //     }
-        //     let node: Node = instantiate(assets as Prefab);
-        //     const ui = node.addComponent(script as any) as Cutscene;
-        //     if (!ui) {
-        //         node.destroy();
-        //         ERROR("UIView not found: " + uiName + " in bundle " + bundleName);
-        //         return;
-        //     }
-        //     ui.onCreated();
-        //     const Mount = ui.constructor.prototype['TeaUIPageMount'];
-        //     Mount && Mount.call(ui);
-        //     this._uiLoadingCache = ui;
-
-        //     this.showLoading();
-        // })
     }
 
     removeLoading<T extends Cutscene>(uiLoading: (new (...args) => T) | string) {
@@ -594,14 +575,16 @@ export default class UIPage {
         this._uiTaskList = [];
         Object.keys(this._uiCache).forEach(key => {
             const flag = this._uiCache[key].node.active;
-            this._uiCache[key].node.active = false;
             if (flag) {
+                this._uiCache[key].node.active = false;
                 const PageHide = this._uiCache[key].constructor.prototype['TeaUIPageHide'];
                 PageHide && PageHide.call(this._uiCache[key]);
             }
+            this._uiCache[key].node.destroy();
         })
         this.FullLRU.clear();
         this.PopLRU.clear();
+        this._uiCache = {};
         this.isShowing = false;
     }
 
