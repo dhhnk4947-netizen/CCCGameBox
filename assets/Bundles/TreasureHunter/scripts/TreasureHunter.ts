@@ -1,8 +1,11 @@
-import { _decorator, BoxCollider2D, Collider2D, Contact2DType, easing, IPhysics2DContact, Node, sp, tween, Tween, UITransform } from 'cc';
+import { _decorator, Collider2D, Contact2DType, IPhysics2DContact, Label, Node, sp, tween, Tween, UITransform } from 'cc';
 import GameItem from '../../Common/Tea/UI/GameItem';
 import { Path } from '../../Common/Tea/decorators/tea.decorators';
 import { GameMapper } from '../../Common/Tea/UI/GameMapper';
 import { SCREEN_TYPE } from '../../Common/Tea/UI/UIPage';
+import { Autowired } from '../../Common/Tea/Util/SingletonFactory';
+import { TreasureHunterMineralConfig } from './mineral/TreasureHunterMineralConfig';
+import { MineralItem } from './mineral/MineralItem';
 const { ccclass, property } = _decorator;
 
 enum RopeStatus {
@@ -10,6 +13,7 @@ enum RopeStatus {
     AVAILABLE,
     DOWN,
     UP,
+    MINERAL
 }
 
 const minRopeSize = 60;
@@ -36,39 +40,70 @@ export class TreasureHunter extends GameItem {
     clawSkeleton: sp.Skeleton = null;
     @Path("gamePanel/player/miner", sp.Skeleton)
     miner: sp.Skeleton = null;
+    @Path("gamePanel/player/rope/mineral")
+    mineralBase: Node = null;
+    @Path("gamePanel/infoPanel/score/label", Label)
+    scoreLabel: Label = null;
+
+    @Autowired(TreasureHunterMineralConfig)
+    treasureHunterMineralConfig: TreasureHunterMineralConfig = null;
 
     speedMult: number = 1;
     touchTime: number = 0;
+    _ropeStateEvents: { [key: number]: () => void } = {};
 
     _ropeState: RopeStatus = RopeStatus.DEFAULT;
+
+    _mineralItem: MineralItem = null;
+    _score: number = 0;
+
+    get score() {
+        return this._score;
+    }
+    set score(val: number) {
+        this._score = val;
+        this.scoreLabel.string = `${this._score}`;
+    }
+
     get ropeState() {
         return this._ropeState;
     }
     set ropeState(val: RopeStatus) {
         this._ropeState = val;
-        switch (val) {
-            case RopeStatus.DEFAULT:
-                this.clawSkeleton.timeScale = 1;
-                this.speedMult = 1;
-                this.initRope();
-                break;
-            case RopeStatus.AVAILABLE:
-                this.clawSkeleton.timeScale = 1;
-                this.speedMult = 1;
-                break;
-            case RopeStatus.UP:
-                this.clawSkeleton.timeScale = 0.5;
-                this.clawSkeleton.setAnimation(0, "hold_closed", false);
-                break;
-            case RopeStatus.DOWN:
-                this.speedMult = 1;
-                this.clawSkeleton.timeScale = 1;
-                this.clawSkeleton.setAnimation(0, "open", false);
-                break;
-        }
+        this._ropeStateEvents[val].call(this);
     }
 
     onMount(): void {
+        this._ropeStateEvents = {
+            [RopeStatus.DEFAULT]: () => {
+                this._mineralItem = null;
+                this.clawSkeleton.timeScale = 1;
+                this.speedMult = 1;
+                this.miner.setAnimation(0, "idle", false);
+                this.initRope();
+            },
+            [RopeStatus.AVAILABLE]: () => {
+                this.clawSkeleton.timeScale = 1;
+                this.speedMult = 1;
+            },
+            [RopeStatus.UP]: () => {
+                this.speedMult = 1;
+                this.clawSkeleton.timeScale = 0.5;
+                this.clawSkeleton.setAnimation(0, "hold_closed", false);
+                this.miner.setAnimation(0, "turn_rope", true);
+            },
+            [RopeStatus.DOWN]: () => {
+                this.speedMult = 1;
+                this.clawSkeleton.timeScale = 1;
+                this.clawSkeleton.setAnimation(0, "open", false);
+            },
+            [RopeStatus.MINERAL]: () => {
+                this.clawSkeleton.timeScale = 0.5;
+                this.clawSkeleton.setAnimation(0, "hold_closed", false);
+                this.miner.setAnimation(0, "turn_rope", true);
+            },
+        }
+
         this.quitBtn.on(Node.EventType.TOUCH_END, this.onClickQuitBtn, this);
         this.boundary.on(Node.EventType.TOUCH_END, this.onTouchBoundary, this);
         this.clawCollider.on(Contact2DType.BEGIN_CONTACT, this.onBeginContact, this);
@@ -92,6 +127,9 @@ export class TreasureHunter extends GameItem {
     }
 
     onInit(...params: any[]): void {
+        this.score = 0;
+        this.mineralBase.removeAllChildren();
+        this.treasureHunterMineralConfig.initMineralConfig();
         this.ropeState = RopeStatus.DEFAULT;
     }
 
@@ -99,13 +137,26 @@ export class TreasureHunter extends GameItem {
     }
 
     onHide(): void {
+        this.treasureHunterMineralConfig.clearMineralConfig();
     }
 
     onBeginContact(selfCollider: Collider2D, otherCollider: Collider2D, contact: IPhysics2DContact | null) {
-        console.log('onBeginContact');
+        if (otherCollider.tag == 1) {
+            this.speedMult = 1;
+            otherCollider.node.active = false;
+            const key = otherCollider.node.parent.name;
+            const config = this.treasureHunterMineralConfig.getConfig(key);
+            this.speedMult = 1.0 / config.weight;
+            const nod = this.treasureHunterMineralConfig.getMineral(key);
+            this.mineralBase.addChild(nod);
+            this.ropeState = RopeStatus.MINERAL;
+            this._mineralItem = config;
+            return;
+        }
         if (otherCollider.tag == 3) {
-            this.speedMult = 2;
+            this.speedMult = 3;
             this.ropeState = RopeStatus.UP;
+            return;
         }
     }
 
@@ -144,6 +195,15 @@ export class TreasureHunter extends GameItem {
                 break;
             case RopeStatus.UP:
                 if (this.ropeTrans.height <= minRopeSize) {
+                    this.ropeState = RopeStatus.DEFAULT;
+                    break;
+                }
+                this.refreshRopeSize(-dt);
+                break;
+            case RopeStatus.MINERAL:
+                if (this.ropeTrans.height <= minRopeSize) {
+                    this.mineralBase.removeAllChildren();
+                    this._mineralItem && (this.score += this._mineralItem.value);
                     this.ropeState = RopeStatus.DEFAULT;
                     break;
                 }

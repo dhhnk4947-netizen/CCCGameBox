@@ -1,10 +1,14 @@
 import { _decorator, Component, Node } from 'cc';
+import { MineralItem } from './MineralItem';
 const { ccclass, property } = _decorator;
 
 @ccclass('TreasureHunterMineral')
-export class TreasureHunterMineral extends Component {
-    speedMult: number = 1;
+export class TreasureHunterMineral extends Component implements MineralItem{
+    id: string;
+    weight: number;
     value: number = 1;
     
-    checkCb: Function = null;
+    get speedMult(){
+        return 1.0 / this.weight;
+    }
 }
