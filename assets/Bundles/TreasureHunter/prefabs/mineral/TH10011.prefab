@@ -212,13 +212,13 @@
     "_restitution": 0,
     "_offset": {
       "__type__": "cc.Vec2",
-      "x": 0.6,
-      "y": -0.1
+      "x": 0.1,
+      "y": -2.1
     },
     "_size": {
       "__type__": "cc.Size",
-      "width": 60.1,
-      "height": 69.3
+      "width": 54.3,
+      "height": 65.3
     },
     "_id": ""
   },
@@ -303,7 +303,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": 0,
-      "y": -97.801,
+      "y": -96.875,
       "z": 0
     },
     "_lrot": {
@@ -355,10 +355,10 @@
   },
   {
     "__type__": "cc.CompPrefabInfo",
-    "fileId": "ffC4zukOpH3ZuGijldc9l+"
+    "fileId": "89FTptNL1DzaE5naFip0KW"
   },
   {
-    "__type__": "cc.BoxCollider2D",
+    "__type__": "sp.Skeleton",
     "_name": "",
     "_objFlags": 0,
     "__editorExtras__": {},
@@ -368,6 +368,51 @@
     "_enabled": true,
     "__prefab": {
       "__id__": 16
+    },
+    "_customMaterial": null,
+    "_srcBlendFactor": 2,
+    "_dstBlendFactor": 4,
+    "_color": {
+      "__type__": "cc.Color",
+      "r": 255,
+      "g": 255,
+      "b": 255,
+      "a": 255
+    },
+    "_skeletonData": {
+      "__uuid__": "57ba19be-9687-4be8-88c6-e8fb2567ea7d",
+      "__expectedType__": "sp.SkeletonData"
+    },
+    "defaultSkin": "default",
+    "defaultAnimation": "explode",
+    "_premultipliedAlpha": false,
+    "_timeScale": 1,
+    "_preCacheMode": 0,
+    "_cacheMode": 0,
+    "_sockets": [],
+    "_useTint": false,
+    "_debugMesh": false,
+    "_debugBones": false,
+    "_debugSlots": false,
+    "_enableBatch": false,
+    "loop": true,
+    "_id": ""
+  },
+  {
+    "__type__": "cc.CompPrefabInfo",
+    "fileId": "d5fjbijgpAzqwkrEWwgyNL"
+  },
+  {
+    "__type__": "cc.BoxCollider2D",
+    "_name": "",
+    "_objFlags": 0,
+    "__editorExtras__": {},
+    "node": {
+      "__id__": 12
+    },
+    "_enabled": false,
+    "__prefab": {
+      "__id__": 18
     },
     "tag": 5,
     "_group": 1,
@@ -389,7 +434,7 @@
   },
   {
     "__type__": "cc.CompPrefabInfo",
-    "fileId": "f1DYPz0YlCa5RnahmwQN2+"
+    "fileId": "05Rt+JXnJHlqdgewQG3bK4"
   },
   {
     "__type__": "cc.RigidBody2D",
@@ -399,11 +444,11 @@
     "node": {
       "__id__": 12
     },
-    "_enabled": true,
+    "_enabled": false,
     "__prefab": {
-      "__id__": 18
+      "__id__": 20
     },
-    "enabledContactListener": false,
+    "enabledContactListener": true,
     "bullet": false,
     "awakeOnLoad": true,
     "_group": 1,
@@ -423,52 +468,7 @@
   },
   {
     "__type__": "cc.CompPrefabInfo",
-    "fileId": "8c2P2GH8JF9ZZdu7Jz6yL0"
-  },
-  {
-    "__type__": "sp.Skeleton",
-    "_name": "",
-    "_objFlags": 0,
-    "__editorExtras__": {},
-    "node": {
-      "__id__": 12
-    },
-    "_enabled": true,
-    "__prefab": {
-      "__id__": 20
-    },
-    "_customMaterial": null,
-    "_srcBlendFactor": 2,
-    "_dstBlendFactor": 4,
-    "_color": {
-      "__type__": "cc.Color",
-      "r": 255,
-      "g": 255,
-      "b": 255,
-      "a": 255
-    },
-    "_skeletonData": {
-      "__uuid__": "57ba19be-9687-4be8-88c6-e8fb2567ea7d",
-      "__expectedType__": "sp.SkeletonData"
-    },
-    "defaultSkin": "default",
-    "defaultAnimation": "<None>",
-    "_premultipliedAlpha": false,
-    "_timeScale": 1,
-    "_preCacheMode": 0,
-    "_cacheMode": 0,
-    "_sockets": [],
-    "_useTint": false,
-    "_debugMesh": false,
-    "_debugBones": false,
-    "_debugSlots": false,
-    "_enableBatch": false,
-    "loop": false,
-    "_id": ""
-  },
-  {
-    "__type__": "cc.CompPrefabInfo",
-    "fileId": "32T6TD7SROm4IGw8PT2G28"
+    "fileId": "d6dt4+TX9F3ZwGC3jzGvTE"
   },
   {
     "__type__": "cc.PrefabInfo",
@@ -478,7 +478,7 @@
     "asset": {
       "__id__": 0
     },
-    "fileId": "04B24/4J5Nl5S+cSlb9WUM",
+    "fileId": "5dfcLeD9BNH61Qdle98Ibp",
     "instance": null,
     "targetOverrides": null,
     "nestedPrefabInstanceRoots": null

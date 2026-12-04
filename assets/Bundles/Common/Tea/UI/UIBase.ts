@@ -3,12 +3,15 @@ import SingletonFactory, { Autowired } from "../Util/SingletonFactory";
 import LocallyData from "../data/LocallyData";
 import ProxyData from "../data/ProxyData";
 import AudioManager from "../Util/AudioManager";
+import EventManager from "../Util/EventManager";
 
 export abstract class UIBase extends Component {
     @Autowired(LocallyData)
     private locallyData: LocallyData = null;
     @Autowired(AudioManager)
     private audioManager: AudioManager = null;
+    @Autowired(EventManager)
+    eventManager: EventManager = null;
 
     onMount(): void { };
     onInit(...params: any[]): void { };
@@ -187,8 +190,37 @@ export abstract class UIBase extends Component {
         return this.audioManager.isSfxEnabled();
     }
 
-
     public setAllMuted(muted: boolean): void {
         this.audioManager.setAllMuted(muted);
+    }
+
+    public on(key: string, cb: (...args: any[]) => void);
+    public on(key: string, cb: (...args: any[]) => void, sort: number);
+    public on(key: string, cb: (...args: any[]) => void, target);
+    public on(key: string, cb: (...args: any[]) => void, sort: number, target);
+    public on(key: string, cb: (...args: any[]) => void, sort?: number, target?) {
+        return this.eventManager.on(key, cb, sort, target);
+    }
+
+    public once(key: string, cb: (...args: any[]) => void);
+    public once(key: string, cb: (...args: any[]) => void, sort: number);
+    public once(key: string, cb: (...args: any[]) => void, target);
+    public once(key: string, cb: (...args: any[]) => void, sort: number, target);
+    public once(key: string, cb: (...args: any[]) => void, sort?: number, target?) {
+        return this.eventManager.once(key, cb, sort, target);
+    }
+
+    public off(key: string, param: string);
+    public off(key: string, param: (...args: any[]) => void);
+    public off(key: string, param: string | ((...args: any[]) => void)) {
+        this.eventManager.off(key, param as any);
+    }
+
+    public clearEvent(key: string) {
+        this.eventManager.clearEvent(key);
+    }
+
+    public trigger(key: string, ...args: any[]) {
+        this.eventManager.trigger(key, ...args);
     }
 }

@@ -33,9 +33,6 @@ export class T2048 extends GameItem {
     @Path("gamePanel/btns/restartBtn")
     restartBtn: Node = null;
 
-    @Autowired(EventManager)
-    eventManager: EventManager = null;
-
     storageCache: T2048Data[] = [];
     gameBoxData: number[] = [];
     gameBoxSprites: Sprite[] = [];
@@ -61,11 +58,11 @@ export class T2048 extends GameItem {
     private _touchStartPos: { x: number, y: number } = { x: 0, y: 0 };
 
     onShow(): void {
-        this.eventManager.on(T2048GlobalContext.EventMsg.RESTART_GAME, this.onClickRestartBtn, this);
+        this.on(T2048GlobalContext.EventMsg.RESTART_GAME, this.onClickRestartBtn, this);
     }
 
     onHide(): void {
-        this.eventManager.off(T2048GlobalContext.EventMsg.RESTART_GAME, this.onClickRestartBtn);
+        this.off(T2048GlobalContext.EventMsg.RESTART_GAME, this.onClickRestartBtn);
     }
 
     onMount(): void {

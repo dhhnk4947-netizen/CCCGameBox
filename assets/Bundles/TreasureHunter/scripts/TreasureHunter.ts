@@ -1,11 +1,13 @@
-import { _decorator, Collider2D, Contact2DType, IPhysics2DContact, Label, Node, sp, tween, Tween, UITransform } from 'cc';
+import { _decorator, BoxCollider2D, Collider2D, Contact2DType, IPhysics2DContact, Label, Node, RigidBody2D, sp, tween, Tween, UITransform } from 'cc';
 import GameItem from '../../Common/Tea/UI/GameItem';
 import { Path } from '../../Common/Tea/decorators/tea.decorators';
 import { GameMapper } from '../../Common/Tea/UI/GameMapper';
 import { SCREEN_TYPE } from '../../Common/Tea/UI/UIPage';
 import { Autowired } from '../../Common/Tea/Util/SingletonFactory';
-import { TreasureHunterMineralConfig } from './game/TreasureHunterMineralConfig';
-import { MineralItem } from './game/MineralItem';
+import { TreasureHunterMineralItem } from './game/TreasureHunterMineralItem';
+import { TreasureHunterGlobalContext } from './TreasureHunterGlobalContext';
+import { TreasureHunterConfig } from './game/TreasureHunterConfig';
+import { TreasureHunterLevel } from './game/TreasureHunterLevel';
 const { ccclass, property } = _decorator;
 
 enum RopeStatus {
@@ -25,6 +27,8 @@ const speed = 300;
 export class TreasureHunter extends GameItem {
     @Path("quitBtn")
     quitBtn: Node = null;
+    @Path("gamePanel/level")
+    levelBase: Node = null;
     @Path("gamePanel/player/rope")
     rope: Node = null;
     @Path("gamePanel/player/rope", UITransform)
@@ -43,11 +47,17 @@ export class TreasureHunter extends GameItem {
     miner: sp.Skeleton = null;
     @Path("gamePanel/player/rope/mineral")
     mineralBase: Node = null;
+    @Path("gamePanel/infoPanel/target_score/label", Label)
+    targetScoreLabel: Label = null;
     @Path("gamePanel/infoPanel/score/label", Label)
     scoreLabel: Label = null;
+    @Path("gamePanel/infoPanel/time/label", Label)
+    timeLabel: Label = null;
+    @Path("gamePanel/infoPanel/label", Label)
+    levelLabel: Label = null;
 
-    @Autowired(TreasureHunterMineralConfig)
-    treasureHunterMineralConfig: TreasureHunterMineralConfig = null;
+    @Autowired(TreasureHunterConfig)
+    treasureHunterConfig: TreasureHunterConfig = null;
 
     speedMult: number = 1;
     touchTime: number = 0;
@@ -55,10 +65,29 @@ export class TreasureHunter extends GameItem {
 
     _ropeState: RopeStatus = RopeStatus.DEFAULT;
 
-    _mineralItem: MineralItem = null;
+    _mineralItem: TreasureHunterMineralItem = null;
+    _mineralKey: string = "";
+    _level: number = 0;
     _score: number = 0;
 
     _awaitTimer: number = 0;
+    _time: number = 0;
+
+    _isPlaying: boolean = false;
+    get time() {
+        return this._time;
+    }
+    set time(val: number) {
+        this._time = val;
+        this.timeLabel.string = `${Math.ceil(this._time)}s`
+    }
+    get level() {
+        return this._level;
+    }
+    set level(val: number) {
+        this._level = val;
+        this.levelLabel.string = `第${this._level}关`;
+    }
     get score() {
         return this._score;
     }
@@ -133,33 +162,37 @@ export class TreasureHunter extends GameItem {
     onInit(...params: any[]): void {
         this.score = 0;
         this.mineralBase.removeAllChildren();
-        this.treasureHunterMineralConfig.initMineralConfig();
+        this.treasureHunterConfig.initConfig();
         this.ropeState = RopeStatus.DEFAULT;
+        this.level = 1;
+        this.scheduleOnce(() => {
+            this.loadLevelConfig();
+        }, 0.4)
     }
 
     onShow(): void {
+        this.on(TreasureHunterGlobalContext.EventMsg.RESTART_GAME, this.loadLevelConfig, this);
     }
 
     onHide(): void {
-        this.treasureHunterMineralConfig.clearMineralConfig();
+        this.treasureHunterConfig.clearMineralConfig();
+        this.off(TreasureHunterGlobalContext.EventMsg.RESTART_GAME, this.loadLevelConfig);
     }
 
     onBeginContact(selfCollider: Collider2D, otherCollider: Collider2D, contact: IPhysics2DContact | null) {
+        if (!this._isPlaying) return;
+
         if (otherCollider.tag == 1) {
-            this.speedMult = 1;
-            otherCollider.node.active = false;
             const key = otherCollider.node.parent.name;
-            const config = this.treasureHunterMineralConfig.getConfig(key);
-            this.speedMult = 1.0 / config.weight;
-            const nod = this.treasureHunterMineralConfig.getMineral(key);
-            this.mineralBase.addChild(nod);
-            this._mineralItem = config;
-            if (this._mineralItem.awaitTime && this._mineralItem.awaitTime > 0) {
-                this._awaitTimer = Date.now() + this._mineralItem.awaitTime;
-                this.ropeState = RopeStatus.AWAIT;
-            } else {
-                this.ropeState = RopeStatus.MINERAL;
-            }
+            this.checkMsineral(otherCollider, key);
+            return
+        }
+        if (otherCollider.tag == 3) {
+            const key = "TH10012";
+            const spineNode = otherCollider.node.parent.getChildByName("spine");
+            otherCollider.node.active = false;
+            this.barrelEvent(spineNode);
+            this.checkMsineral(otherCollider, key);
             return
         }
         if (otherCollider.tag == 20) {
@@ -187,6 +220,46 @@ export class TreasureHunter extends GameItem {
         }
     }
 
+    onBarrelBeginContact(selfCollider: Collider2D, otherCollider: Collider2D, contact: IPhysics2DContact | null) {
+        if (otherCollider.tag == 1) {
+            otherCollider.node.active = false;
+        }
+    }
+
+    registerBarrelContact(collider: Collider2D) {
+        collider.on(Contact2DType.BEGIN_CONTACT, this.onBarrelBeginContact, this);
+        this.scheduleOnce(() => {
+            collider.off(Contact2DType.BEGIN_CONTACT);
+        })
+    }
+
+    barrelEvent(spineNode: Node) {
+        spineNode.active = true;
+        const rigidBody = spineNode.getComponent(RigidBody2D);
+        const collider = spineNode.getComponent(BoxCollider2D);
+        rigidBody.enabled = false;
+        collider.enabled = false;
+        const spine = spineNode.getComponent(sp.Skeleton);
+        spine.setAnimation(0, "explode", false);
+        spine.setCompleteListener(() => {
+            rigidBody.enabled = true;
+            collider.enabled = true;
+            this.registerBarrelContact(collider);
+        });
+
+    }
+
+    checkMsineral(otherCollider: Collider2D, key: string) {
+        this.speedMult = 1;
+        otherCollider.node.active = false;
+        const config = this.treasureHunterConfig.getMsineralConfig(key);
+        this.speedMult = 1.0 / config.weight;
+        this._mineralItem = config;
+        this._mineralKey = key;
+        this._awaitTimer = this._mineralItem.awaitTime || 0;
+        this.ropeState = RopeStatus.AWAIT;
+    }
+
     onClickQuitBtn(e) {
         stopGame();
     }
@@ -198,6 +271,15 @@ export class TreasureHunter extends GameItem {
     }
 
     protected update(dt: number): void {
+        if (!this._isPlaying || this.time <= 0) {
+            return;
+        }
+
+        if (this.time <= 0) {
+            this._isPlaying = false;
+        }
+
+        this.time -= dt;
         switch (this.ropeState) {
             case RopeStatus.DOWN:
                 this.refreshRopeSize(dt);
@@ -219,10 +301,30 @@ export class TreasureHunter extends GameItem {
                 this.refreshRopeSize(-dt);
                 break;
             case RopeStatus.AWAIT:
-                if (Date.now() >= this._awaitTimer) {
+                if (this._awaitTimer > 0) {
+                    this._awaitTimer -= dt;
+                } else {
                     this.ropeState = RopeStatus.MINERAL;
+                    const nod = this.treasureHunterConfig.getMineral(this._mineralKey);
+                    this.mineralBase.addChild(nod);
                 }
                 break;
         }
+    }
+
+    loadLevelConfig() {
+        this._isPlaying = true;
+        const levelConfig = this.treasureHunterConfig.getLevelConfig(this._level);
+        this.time = levelConfig.time;
+        this.targetScoreLabel.string = `${levelConfig.target_score}`;
+        const x = ~~(Math.random() * levelConfig.configs.length);
+        const levelNode = this.treasureHunterConfig.getLevel(levelConfig.configs[x])
+        let treasureHunterLevel: TreasureHunterLevel = levelNode.getComponent(TreasureHunterLevel);
+        if (!treasureHunterLevel) {
+            treasureHunterLevel = levelNode.addComponent(TreasureHunterLevel);
+        }
+        this.levelBase.removeAllChildren();
+        this.levelBase.addChild(levelNode);
+        treasureHunterLevel.init(levelConfig);
     }
 }
