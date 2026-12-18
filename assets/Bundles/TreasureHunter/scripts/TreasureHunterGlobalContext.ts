@@ -1,8 +1,7 @@
 import { TreasureHunterMineralItem } from "./game/TreasureHunterMineralItem";
-import { TreasureHunterLevelItem } from "./game/TreasureHunterLevelItem";
 
-export namespace TreasureHunterGlobalContext{
-    export enum EventMsg{
+export namespace TreasureHunterGlobalContext {
+    export enum EventMsg {
         RESTART_GAME = "TREASURE_HUNTER_INIT",
     }
 
@@ -26,7 +25,23 @@ export namespace TreasureHunterGlobalContext{
         "TH10017": { weight: 1.5, value: 2 }, // 蝙蝠
     };
 
-    export const levels: TreasureHunterLevelItem[] = [
-        {configs: ["LEVEL_10001"], target_score: 650, time: 60},
+    export const levels: LevelItem[] = [
+        { configs: ["LEVEL_10001"], target_score: 650, time: 60 },
     ];
+
+    export const DataKey = "TreasureHunterData";
+
+    export interface IStorageData {
+        currLevel: number,
+        maxLevel: number,
+        currScore: number,
+        maxScore: number,
+        props: { [key: string]: number }
+    }
+
+    export interface LevelItem {
+        configs: string[],
+        target_score: number,
+        time: number
+    }
 }

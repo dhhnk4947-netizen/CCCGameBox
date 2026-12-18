@@ -8,7 +8,7 @@ import { Autowired } from '../../Common/Tea/Util/SingletonFactory';
 import { TreasureHunterHookController } from './game/TreasureHunterHookController';
 import { TreasureHunterGlobalContext } from './TreasureHunterGlobalContext';
 import { TreasureHunterConfig } from './game/TreasureHunterConfig';
-import { TreasureHunterLevelItem } from './game/TreasureHunterLevelItem';
+import { TreasureHunterHomeView } from './view/TreasureHunterHomeView';
 const { ccclass, property } = _decorator;
 
 @ccclass('TreasureHunter')
@@ -65,7 +65,7 @@ export class TreasureHunter extends GameItem {
 
     _isPlaying: boolean = false;
 
-    _levelItemConfig: TreasureHunterLevelItem = null;
+    _levelItemConfig: TreasureHunterGlobalContext.LevelItem = null;
 
     get time() {
         return this._time;
@@ -106,15 +106,21 @@ export class TreasureHunter extends GameItem {
     }
 
     onInit(...params: any[]): void {
-        this.score = 0;
         this.treasureHunterConfig.initConfig();
-        this.level = 1;
+        TreasureHunterHomeView.resetTo();
+    }
+
+    initGame(config: TreasureHunterGlobalContext.IStorageData){
+        this.score = 0;
+        // this.treasureHunterConfig.initConfig();
+        this.level = config.currLevel;
         this.showScoreLabel.string = "";
-        this.scheduleOnce(this.loadLevelConfig, 0.4);
+        // this.scheduleOnce(this.loadLevelConfig, 0.4);
+        this.loadLevelConfig();
     }
 
     onShow(): void {
-        this.on(TreasureHunterGlobalContext.EventMsg.RESTART_GAME, this.loadLevelConfig, this);
+        this.on(TreasureHunterGlobalContext.EventMsg.RESTART_GAME, this.initGame, this);
     }
 
     onHide(): void {
@@ -122,7 +128,7 @@ export class TreasureHunter extends GameItem {
         this._isPlaying = false;
         this.hook.stop();
         this.treasureHunterConfig.clearMineralConfig();
-        this.off(TreasureHunterGlobalContext.EventMsg.RESTART_GAME, this.loadLevelConfig);
+        this.off(TreasureHunterGlobalContext.EventMsg.RESTART_GAME, this.initGame);
     }
 
     onBeginContact(selfCollider: Collider2D, otherCollider: Collider2D, contact: IPhysics2DContact | null) {

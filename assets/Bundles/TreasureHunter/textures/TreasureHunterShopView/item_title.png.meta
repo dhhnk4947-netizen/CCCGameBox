@@ -2,7 +2,7 @@
   "ver": "1.0.27",
   "importer": "image",
   "imported": true,
-  "uuid": "ae641036-c908-4340-8d2e-c049c7f358b4",
+  "uuid": "b9988451-a844-40d8-8cc8-94b583bdd1de",
   "files": [
     ".json",
     ".png"
@@ -10,8 +10,8 @@
   "subMetas": {
     "6c48a": {
       "importer": "texture",
-      "uuid": "ae641036-c908-4340-8d2e-c049c7f358b4@6c48a",
-      "displayName": "item_coin_bg",
+      "uuid": "b9988451-a844-40d8-8cc8-94b583bdd1de@6c48a",
+      "displayName": "item_title",
       "id": "6c48a",
       "name": "texture",
       "userData": {
@@ -22,7 +22,7 @@
         "mipfilter": "none",
         "anisotropy": 0,
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "ae641036-c908-4340-8d2e-c049c7f358b4",
+        "imageUuidOrDatabaseUri": "b9988451-a844-40d8-8cc8-94b583bdd1de",
         "visible": false
       },
       "ver": "1.0.22",
@@ -34,8 +34,8 @@
     },
     "f9941": {
       "importer": "sprite-frame",
-      "uuid": "ae641036-c908-4340-8d2e-c049c7f358b4@f9941",
-      "displayName": "item_coin_bg",
+      "uuid": "b9988451-a844-40d8-8cc8-94b583bdd1de@f9941",
+      "displayName": "item_title",
       "id": "f9941",
       "name": "spriteFrame",
       "userData": {
@@ -51,8 +51,8 @@
         "rawHeight": 30,
         "borderTop": 0,
         "borderBottom": 0,
-        "borderLeft": 0,
-        "borderRight": 0,
+        "borderLeft": 57,
+        "borderRight": 60,
         "packable": true,
         "pixelsToUnit": 100,
         "pivotX": 0.5,
@@ -113,7 +113,7 @@
           ]
         },
         "isUuid": true,
-        "imageUuidOrDatabaseUri": "ae641036-c908-4340-8d2e-c049c7f358b4@6c48a",
+        "imageUuidOrDatabaseUri": "b9988451-a844-40d8-8cc8-94b583bdd1de@6c48a",
         "atlasUuid": "",
         "trimType": "auto"
       },
@@ -129,6 +129,6 @@
     "type": "sprite-frame",
     "fixAlphaTransparencyArtifacts": false,
     "hasAlpha": true,
-    "redirect": "ae641036-c908-4340-8d2e-c049c7f358b4@6c48a"
+    "redirect": "b9988451-a844-40d8-8cc8-94b583bdd1de@6c48a"
   }
 }

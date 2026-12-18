@@ -1,9 +1,7 @@
 import { _decorator, EventTouch, Label, Node, Sprite, SpriteFrame } from 'cc';
 import GameItem from '../../Common/Tea/UI/GameItem';
 import { Path } from '../../Common/Tea/decorators/tea.decorators';
-import { Autowired } from '../../Common/Tea/Util/SingletonFactory';
 import TAssetManager from '../../Common/Tea/Util/TAssetManager';
-import EventManager from '../../Common/Tea/Util/EventManager';
 import { T2048GlobalContext } from './T2048GlobalContext';
 import { T2048SettlementView } from './view/T2048SettlementView';
 import { SCREEN_TYPE } from '../../Common/Tea/UI/UIPage';
