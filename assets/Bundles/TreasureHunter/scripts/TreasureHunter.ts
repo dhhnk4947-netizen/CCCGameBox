@@ -112,10 +112,8 @@ export class TreasureHunter extends GameItem {
 
     initGame(config: TreasureHunterGlobalContext.IStorageData){
         this.score = 0;
-        // this.treasureHunterConfig.initConfig();
         this.level = config.currLevel;
         this.showScoreLabel.string = "";
-        // this.scheduleOnce(this.loadLevelConfig, 0.4);
         this.loadLevelConfig();
     }
 
@@ -165,7 +163,6 @@ export class TreasureHunter extends GameItem {
             collider.enabled = true;
             this.registerBarrelContact(collider);
         });
-
     }
 
     onClickQuitBtn(e) {

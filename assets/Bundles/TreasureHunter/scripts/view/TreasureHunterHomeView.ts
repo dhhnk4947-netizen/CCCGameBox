@@ -29,7 +29,7 @@ export class TreasureHunterHomeView extends FullView {
         this._config = config;
         if (Object.keys(this._config).length == 0) {
             this._config = {
-                currLevel: 0,
+                currLevel: 1,
                 maxLevel: 0,
                 currScore: 0,
                 maxScore: 0,
