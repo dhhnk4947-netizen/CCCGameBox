@@ -36,7 +36,7 @@ function goblin(node: Node) {
                 vanishSpine.setAnimation(0, "center_collapse", false);
                 vanishSpine.setCompleteListener(() => {
                     vanishSpine.setCompleteListener(null);
-                    otherCollider.node.active = false;
+                    otherCollider.node.parent.active = false;
                     vanishSpineNode.active = false;
                     attacking = false;
                     selfSpine.setAnimation(0, "move", true);

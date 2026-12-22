@@ -1,11 +1,35 @@
-import { TreasureHunterMineralItem } from "./game/TreasureHunterMineralItem";
+import { BoxCollider2D, instantiate, Node, Prefab, RigidBody2D } from 'cc';
+import LocallyData from '../../Common/Tea/data/LocallyData';
+import { Autowired, Singleton } from '../../Common/Tea/Util/SingletonFactory';
+import TAssetManager from '../../Common/Tea/Util/TAssetManager';
 
-export namespace TreasureHunterGlobalContext {
-    export enum EventMsg {
-        RESTART_GAME = "TREASURE_HUNTER_INIT",
-    }
+export interface TreasureHunterMineralItem {
+    weight: number,
+    value: number,
+    awaitTime?: number,
+    checkCb?: (mineralItem: TreasureHunterMineralItem) => TreasureHunterMineralItem,
+    succCb?: (mineralItem: TreasureHunterMineralItem) => void,
+}
 
-    export const config: { [key: string]: TreasureHunterMineralItem } = {
+export interface TreasureHunterStorageData {
+    currLevel: number,
+    maxLevel: number,
+    currScore: number,
+    maxScore: number,
+    props: { [key: string]: number }
+}
+
+export interface TreasureHunterLevelItem {
+    configs: string[],
+    target_score: number,
+    time: number
+}
+
+@Singleton()
+export class TreasureHunterGlobalContext {
+    static readonly EventMsg = { RESTART_GAME: "TREASURE_HUNTER_INIT" } as const;
+
+    static readonly config: { [key: string]: TreasureHunterMineralItem } = {
         "TH10001": { weight: 10, value: 500 },
         "TH10002": { weight: 5, value: 250 },
         "TH10003": { weight: 2, value: 100 },
@@ -25,23 +49,197 @@ export namespace TreasureHunterGlobalContext {
         "TH10017": { weight: 1.5, value: 2 }, // 蝙蝠
     };
 
-    export const levels: LevelItem[] = [
-        { configs: ["LEVEL_10001"], target_score: 650, time: 60 },
+    static readonly levels: TreasureHunterLevelItem[] = [
+        { configs: ["LEVEL_10001"], target_score: 650, time: 10 },
     ];
 
-    export const DataKey = "TreasureHunterData";
+    static readonly DataKey = "TreasureHunterData";
 
-    export interface IStorageData {
-        currLevel: number,
-        maxLevel: number,
-        currScore: number,
-        maxScore: number,
-        props: { [key: string]: number }
+    private static readonly propsConfig = {
+        "20001": { name: "套钩绳索", desc: "提升抓钩收回速度" },
+        "20002": { name: "炸弹", desc: "销毁抓钩上的矿物" },
+        "20003": { name: "四叶草", desc: "据说这是幸运的象征" },
+        "20004": { name: "宝石图鉴", desc: "增加宝石的价值" },
+        "20005": { name: "石头收藏书", desc: "必定存在一个100倍价值的石头" },
+        "20006": { name: "生物冷冻剂", desc: "冰冻所有生物并提升价值" },
+        "20007": { name: "神秘盲盒", desc: "确实很神秘" },
+        "20008": { name: "化石鉴定证书", desc: "骨头存在概率得到15-30倍价值" },
+        "20009": { name: "蜗牛驯化手册", desc: "场景中只会存在钻石蜗牛" },
+    };
+
+    static createProgress(saved: Partial<TreasureHunterStorageData> = {}): TreasureHunterStorageData {
+        const currLevel = saved.currLevel ?? 1;
+        const currScore = saved.currScore ?? 0;
+        return {
+            currLevel,
+            currScore,
+            maxLevel: Math.max(currLevel, saved.maxLevel ?? 0),
+            maxScore: Math.max(currScore, saved.maxScore ?? 0),
+            props: { ...saved.props },
+        };
     }
 
-    export interface LevelItem {
-        configs: string[],
-        target_score: number,
-        time: number
+    @Autowired(LocallyData)
+    private storage: LocallyData;
+
+    private progress = TreasureHunterGlobalContext.createProgress();
+
+    restoreProgress(saved: TreasureHunterStorageData) {
+        this.progress = TreasureHunterGlobalContext.createProgress(saved);
+    }
+
+    saveProgress() {
+        this.storage.setObj(TreasureHunterGlobalContext.DataKey, this.progress);
+    }
+
+    getScore() {
+        return this.progress.currScore;
+    }
+
+    setScore(value: number) {
+        if (!Number.isFinite(value)) throw new RangeError("分数必须是有限数值");
+        this.progress.currScore = Math.max(0, value);
+        this.progress.maxScore = Math.max(this.progress.maxScore, this.progress.currScore);
+    }
+
+    addScore(value: number) {
+        this.setScore(this.getScore() + value);
+    }
+
+    removeScore(value = this.getScore()) {
+        this.setScore(this.getScore() - Math.abs(value));
+    }
+
+    getLevelNumber() {
+        return this.progress.currLevel;
+    }
+
+    setLevelNumber(level: number) {
+        if (!Number.isSafeInteger(level)) throw new RangeError("关卡必须是整数");
+        this.progress.currLevel = Math.max(1, Math.min(level, TreasureHunterGlobalContext.levels.length));
+        this.progress.maxLevel = Math.max(this.progress.maxLevel, this.progress.currLevel);
+    }
+
+    addLevel(count = 1) {
+        this.setLevelNumber(this.getLevelNumber() + count);
+    }
+
+    removeLevel(count = this.getLevelNumber()) {
+        this.setLevelNumber(this.getLevelNumber() - Math.abs(count));
+    }
+
+    updatePropsBykey(key: string, val: number) {
+        this.progress.props[key] = val;
+    }
+
+    updateProps(props: TreasureHunterStorageData['props']) {
+        this.progress.props = props;
+    }
+
+    addPropsBykey(key: string, val: number){
+        this.progress.props[key] = this.getPropsBykey(key) + val;
+    }
+
+    getPropsBykey(key: string){
+        return this.progress.props[key] || 0;
+    }
+
+    getPropsConfigByKey(key: string){
+        return TreasureHunterGlobalContext.propsConfig[key];
+    }
+
+    private _mineralConfig: { [key: string]: TreasureHunterMineralItem } = null;
+    private _levelConfig: TreasureHunterLevelItem[] = null;
+    private _levels: { [key: string]: Node } = null;
+    private _minerals: { [key: string]: Node } = null;
+
+    initConfig(){
+        this.initMineralConfig();
+        this.initLevels();
+    }
+
+    initLevels(){
+        if(this._levels == null){
+            TAssetManager.loadDir("prefabs/level", "TreasureHunter", (err, assets) => {
+                if (err) {
+                    return;
+                }
+                this._levels = {};
+                assets.forEach(asset => {
+                    const key = asset.name;
+                    this._levels[key] = instantiate(asset as Prefab);
+                })
+            })
+        }
+        this._levelConfig = JSON.parse(JSON.stringify(TreasureHunterGlobalContext.levels));
+    }
+
+    initMineralConfig() {
+        if (this._mineralConfig) {
+            return;
+        }
+        if (this._minerals == null) {
+            TAssetManager.loadDir("prefabs/mineral", "TreasureHunter", (err, assets) => {
+                if (err) {
+                    return;
+                }
+                this._minerals = {};
+                assets.forEach(asset => {
+                    const key = asset.name;
+                    this._minerals[key] = instantiate(asset as Prefab);
+                    this._minerals[key].getComponentInChildren(BoxCollider2D)?.destroy();
+                    this._minerals[key].getComponentInChildren(RigidBody2D)?.destroy();
+                })
+            })
+        }
+        this._mineralConfig = JSON.parse(JSON.stringify(TreasureHunterGlobalContext.config));
+        this._mineralConfig["TH10007"].checkCb = this.randomWeight;
+        this._mineralConfig["TH10007"].succCb = this.randomProps;
+    }
+
+    getMineral(key: string){
+        if(this._minerals == null){
+            return null;
+        }
+        if (!this._minerals[key]) {
+            return null;
+        }
+        return this._minerals[key];
+    }
+
+    getMsineralConfig(key: string) {
+        if (!this._mineralConfig[key]) {
+            return null;
+        }
+        const config: TreasureHunterMineralItem = this._mineralConfig[key].checkCb ? this._mineralConfig[key].checkCb(this._mineralConfig[key]) : this._mineralConfig[key];
+        return config;
+    }
+
+    getLevel(key: string){
+        return this._levels[key] || null;
+    }
+
+    getLevelConfig(level: number) {
+        if (this._levelConfig.length < level) {
+            return null;
+        }
+        return this._levelConfig[level - 1];
+    }
+
+    randomWeight(mineralItem: TreasureHunterMineralItem): TreasureHunterMineralItem {
+        const result = JSON.parse(JSON.stringify(mineralItem))
+        result.weight = Math.random() * 10;
+        return result;
+    }
+
+    randomProps() {
+
+    }
+
+    clearMineralConfig(){
+        this._mineralConfig = null;
+        this._minerals = null;
+        this._levelConfig = null;
+        this._levels = null;
     }
 }

@@ -1,7 +1,6 @@
 import { Collider2D, instantiate, Node, sp, tween, Tween, UITransform, Vec3 } from 'cc';
-import { TreasureHunterMineralItem } from './TreasureHunterMineralItem';
+import type { TreasureHunterMineralItem } from '../TreasureHunterGlobalContext';
 
-/** 由游戏入口提供的场景节点，矿物展示节点随爪尖移动。 */
 interface HookNodes {
     rope: Node;
     ropeTrans: UITransform;
@@ -9,13 +8,11 @@ interface HookNodes {
     mineralBase: Node;
     clawCollider: Collider2D;
     clawSkeleton: sp.Skeleton;
-    /** 矿工旁的炸弹图标，投掷时复制。 */
     bomb: Node;
     bombSkeleton: sp.Skeleton;
     miner: sp.Skeleton;
 }
 
-/** 由入口解析矿物配置、提供展示节点，并处理爆炸与交付计分。 */
 interface HookActions {
     resolveMineral(key: string): TreasureHunterMineralItem;
     getCargo(key: string): Node;
@@ -30,7 +27,6 @@ const ropeSpeed = 300;
 const bombFlightDuration = 0.3;
 const bombOffsetBelowClaw = 30;
 
-/** 管理一次出钩，从待发摆动到载物回到顶部。 */
 export class TreasureHunterHookController {
     private readonly rope: Node;
     private readonly ropeTrans: UITransform;
@@ -62,7 +58,6 @@ export class TreasureHunterHookController {
         this.miner = nodes.miner;
     }
 
-    /** 停用碰撞并清空载物；关卡中断时不会触发交付。 */
     stop() {
         this.state = HookState.Stopped;
         if (this.flyingBomb) {
@@ -80,7 +75,6 @@ export class TreasureHunterHookController {
         this.lastTap = 0;
     }
 
-    /** 将绳长与朝向复位，开始摆动，短暂延迟后允许出钩。 */
     reset() {
         this.stop();
         this.setLength(minimumLength);
@@ -94,7 +88,6 @@ export class TreasureHunterHookController {
         this.state = HookState.Preparing;
     }
 
-    /** 摆动时点击发射；勾住物品后，300 毫秒内连续点击两次即可丢弃。 */
     touch() {
         if (this.state === HookState.Swinging) {
             Tween.stopAllByTarget(this.rope);
@@ -111,7 +104,6 @@ export class TreasureHunterHookController {
         }
     }
 
-    /** 仅在伸绳时响应碰撞。边界（20）触发快速回收，矿物（1）和炸药桶（3）进入抓取等待。 */
     contact(other: Collider2D) {
         if (this.state !== HookState.Extending) return;
         if (other.tag === 20) {
@@ -131,11 +123,10 @@ export class TreasureHunterHookController {
         this.item = item;
         this.delay = item.awaitTime || 0;
         this.speedMultiplier = item.weight > 0 ? 1 / item.weight : 1;
-        other.node.active = false;
+        other.node.parent.active = false;
         if (other.tag === 3) this.actions.explode(root.getChildByName('spine'));
     }
 
-    /** 按帧推进伸绳、抓取等待和收绳，载物到顶后交付一次。 */
     update(dt: number) {
         const length = this.ropeTrans.height;
         switch (this.state) {
@@ -170,16 +161,13 @@ export class TreasureHunterHookController {
         if (cargo) this.mineralBase.addChild(cargo);
     }
 
-    /** 双击后锁定绳长，让炸弹图标的副本飞到爪尖下方的特效位置。 */
     private discardCargo() {
-        // 抓取等待阶段尚未挂上展示节点，先让物品显示在钩上。
         if (this.state === HookState.Waiting) this.attachCargo();
         this.state = HookState.Discarding;
         this.lastTap = 0;
         const projectile = instantiate(this.bomb);
         this.bomb.parent.addChild(projectile);
         this.flyingBomb = projectile;
-        // 爪子与特效同属绳节点，沿局部负 Y 偏移可使落点跟随出钩角度。
         const tip = this.claw.position;
         this.bombSkeleton.node.setPosition(tip.x, tip.y - bombOffsetBelowClaw, tip.z);
         const destination = this.bomb.parent.inverseTransformPoint(new Vec3(), this.bombSkeleton.node.worldPosition);
@@ -194,7 +182,6 @@ export class TreasureHunterHookController {
             .start();
     }
 
-    /** 炸弹抵达后原地播放撕裂动画，播完才移除载物并开始空钩回收。 */
     private playDiscardEffect() {
         this.bombSkeleton.node.active = true;
         this.bombSkeleton.setAnimation(0, 'paper_tear', false);
@@ -209,7 +196,6 @@ export class TreasureHunterHookController {
         });
     }
 
-    /** 触边和丢弃物品后使用相同的空钩回收速度。 */
     private retractEmpty() {
         this.speedMultiplier = 3;
         this.retract();

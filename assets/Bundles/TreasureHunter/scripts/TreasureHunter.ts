@@ -6,8 +6,8 @@ import { GameMapper } from '../../Common/Tea/UI/GameMapper';
 import { SCREEN_TYPE } from '../../Common/Tea/UI/UIPage';
 import { Autowired } from '../../Common/Tea/Util/SingletonFactory';
 import { TreasureHunterHookController } from './game/TreasureHunterHookController';
-import { TreasureHunterGlobalContext } from './TreasureHunterGlobalContext';
-import { TreasureHunterConfig } from './game/TreasureHunterConfig';
+import { TreasureHunterGlobalContext, TreasureHunterLevelItem, TreasureHunterStorageData } from './TreasureHunterGlobalContext';
+import { TreasureHunterSettlementView } from './view/TreasureHunterSettlementView';
 import { TreasureHunterHomeView } from './view/TreasureHunterHomeView';
 const { ccclass, property } = _decorator;
 
@@ -54,18 +54,16 @@ export class TreasureHunter extends GameItem {
     bombLabel: Label = null;
 
     
-    @Autowired(TreasureHunterConfig)
-    treasureHunterConfig: TreasureHunterConfig = null;
+    @Autowired(TreasureHunterGlobalContext)
+    gameContext: TreasureHunterGlobalContext = null;
 
     private hook: TreasureHunterHookController;
-    _level: number = 0;
-    _score: number = 0;
 
     _time: number = 0;
 
     _isPlaying: boolean = false;
 
-    _levelItemConfig: TreasureHunterGlobalContext.LevelItem = null;
+    _levelItemConfig: TreasureHunterLevelItem = null;
 
     get time() {
         return this._time;
@@ -74,28 +72,14 @@ export class TreasureHunter extends GameItem {
         this._time = val;
         this.timeLabel.string = `${Math.ceil(this._time)}s`
     }
-    get level() {
-        return this._level;
-    }
-    set level(val: number) {
-        this._level = val;
-        this.levelLabel.string = `第${this._level}关`;
-    }
-    get score() {
-        return this._score;
-    }
-    set score(val: number) {
-        this._score = val;
-        this.scoreLabel.string = `${this._score}`;
-    }
-
     onMount(): void {
         this.hook = new TreasureHunterHookController(this, {
-            resolveMineral: key => this.treasureHunterConfig.getMsineralConfig(key),
-            getCargo: key => this.treasureHunterConfig.getMineral(key),
+            resolveMineral: key => this.gameContext.getMsineralConfig(key),
+            getCargo: key => this.gameContext.getMineral(key),
             explode: node => this.barrelEvent(node),
             delivered: item => {
-                this.score += item.value;
+                this.gameContext.addScore(item.value);
+                this.scoreLabel.string = String(this.gameContext.getScore());
                 this.showMineralLabel(item.value);
             },
         });
@@ -106,13 +90,14 @@ export class TreasureHunter extends GameItem {
     }
 
     onInit(...params: any[]): void {
-        this.treasureHunterConfig.initConfig();
+        this.gameContext.initConfig();
         TreasureHunterHomeView.resetTo();
     }
 
-    initGame(config: TreasureHunterGlobalContext.IStorageData){
-        this.score = 0;
-        this.level = config.currLevel;
+    initGame(config: TreasureHunterStorageData){
+        this.gameContext.restoreProgress(config);
+        this.levelLabel.string = `第${this.gameContext.getLevelNumber()}关`;
+        this.scoreLabel.string = String(this.gameContext.getScore());
         this.showScoreLabel.string = "";
         this.loadLevelConfig();
     }
@@ -125,7 +110,7 @@ export class TreasureHunter extends GameItem {
         this.unschedule(this.loadLevelConfig);
         this._isPlaying = false;
         this.hook.stop();
-        this.treasureHunterConfig.clearMineralConfig();
+        this.gameContext.clearMineralConfig();
         this.off(TreasureHunterGlobalContext.EventMsg.RESTART_GAME, this.initGame);
     }
 
@@ -175,6 +160,9 @@ export class TreasureHunter extends GameItem {
         if (this.time === 0) {
             this._isPlaying = false;
             this.hook.stop();
+            const isWin = this.gameContext.getScore() >= this._levelItemConfig.target_score;
+            this.gameContext.saveProgress();
+            TreasureHunterSettlementView.show(isWin);
             return;
         }
         this.hook.update(dt);
@@ -183,6 +171,7 @@ export class TreasureHunter extends GameItem {
     initLevel(levelNode: Node) {
         for (const mineral of levelNode.children) {
             startMineralMovement(mineral);
+            mineral.active = true;
         }
     }
     
@@ -190,11 +179,11 @@ export class TreasureHunter extends GameItem {
         this.unschedule(this.loadLevelConfig);
         this.hook.reset();
         this._isPlaying = true;
-        const levelConfig = this.treasureHunterConfig.getLevelConfig(this._level);
+        const levelConfig = this.gameContext.getLevelConfig(this.gameContext.getLevelNumber());
         this.time = levelConfig.time;
         this.targetScoreLabel.string = `${levelConfig.target_score}`;
         const x = ~~(Math.random() * levelConfig.configs.length);
-        const levelNode = this.treasureHunterConfig.getLevel(levelConfig.configs[x])
+        const levelNode = this.gameContext.getLevel(levelConfig.configs[x])
         this.levelBase.removeAllChildren();
         this.levelBase.addChild(levelNode);
         this._levelItemConfig = levelConfig;
