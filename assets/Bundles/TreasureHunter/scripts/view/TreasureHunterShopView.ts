@@ -15,7 +15,7 @@ export class TreasureHunterShopView extends FullView {
     backBtn: Node = null;
     @Path("shop_panel/ScrollView", VirtureList)
     productList: VirtureList = null;
-    @Path("shop_panel/ScrollView/view/item", VirtureList)
+    @Path("shop_panel/ScrollView/view/item")
     productItem: Node = null;
 
     onMount(): void {
