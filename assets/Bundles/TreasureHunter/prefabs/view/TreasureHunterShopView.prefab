@@ -1755,7 +1755,7 @@
     "tepPrefab": null,
     "frameRender": true,
     "generatedItemCount": 3,
-    "layoutType": 2,
+    "layoutType": 3,
     "spacingX": 10,
     "spacingY": 10,
     "margin": {
