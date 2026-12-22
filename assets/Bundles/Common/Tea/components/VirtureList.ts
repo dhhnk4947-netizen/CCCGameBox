@@ -1552,12 +1552,14 @@ export class VirtureList extends ViewGroup {
     //#region 虚拟列表相关逻辑
     public initList(size: number, refreshFunc: (...params) => boolean);
     public initList(size: number, refreshFunc: (...params) => boolean, item: Node);
+    public initList(size: number, refreshFunc: (...params) => boolean, item: Node, target);
     /**
      * 
      * @param refreshFunc 返回值表示是否存在当前数据
      * @param item 
      */
-    public initList(size: number, refreshFunc: (...params) => boolean, item?: Node) {
+    public initList(size: number, refreshFunc: (...params) => boolean, item?: Node, target?) {
+        target && refreshFunc.bind(target);
         this._pendingVirtualListDelta.set(0, 0, 0);
         this._isLegal = true;
         this._itemSize = size;

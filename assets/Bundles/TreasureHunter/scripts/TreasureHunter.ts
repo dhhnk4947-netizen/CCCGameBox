@@ -91,6 +91,7 @@ export class TreasureHunter extends GameItem {
 
     onInit(...params: any[]): void {
         this.gameContext.initConfig();
+        this.gameContext.initShopConfig();
         TreasureHunterHomeView.resetTo();
     }
 

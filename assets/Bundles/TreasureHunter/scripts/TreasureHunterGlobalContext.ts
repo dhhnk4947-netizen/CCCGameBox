@@ -1,7 +1,12 @@
-import { BoxCollider2D, instantiate, Node, Prefab, RigidBody2D } from 'cc';
+import { assert, BoxCollider2D, instantiate, JsonAsset, Node, Prefab, RigidBody2D } from 'cc';
 import LocallyData from '../../Common/Tea/data/LocallyData';
 import { Autowired, Singleton } from '../../Common/Tea/Util/SingletonFactory';
 import TAssetManager from '../../Common/Tea/Util/TAssetManager';
+
+export interface TreasureHunterShopConfig {
+    itemPool: number[][],
+    countPool: number[][],
+}
 
 export interface TreasureHunterMineralItem {
     weight: number,
@@ -49,6 +54,7 @@ export class TreasureHunterGlobalContext {
         "TH10017": { weight: 1.5, value: 2 }, // 蝙蝠
     };
 
+
     static readonly levels: TreasureHunterLevelItem[] = [
         { configs: ["LEVEL_10001"], target_score: 650, time: 10 },
     ];
@@ -83,6 +89,17 @@ export class TreasureHunterGlobalContext {
     private storage: LocallyData;
 
     private progress = TreasureHunterGlobalContext.createProgress();
+    shopConfig: { [key: number]: TreasureHunterShopConfig } = {};
+
+    initShopConfig(){
+        TAssetManager.load("config/ShopConfig", "TreasureHunter", JsonAsset, (err, assert: JsonAsset)=>{
+            if(err){
+                ERROR(err);
+                return;
+            }
+            this.shopConfig = assert.json;
+        })
+    }
 
     restoreProgress(saved: TreasureHunterStorageData) {
         this.progress = TreasureHunterGlobalContext.createProgress(saved);

@@ -3,6 +3,7 @@ import { FullView, TBundleName } from '../../../Common/Tea/UI/UIView';
 import { Path } from '../../../Common/Tea/decorators/tea.decorators';
 import { TreasureHunterGlobalContext } from '../TreasureHunterGlobalContext';
 import { TreasureHunterHomeView } from './TreasureHunterHomeView';
+import { VirtureList } from '../../../Common/Tea/components/VirtureList';
 const { ccclass, property } = _decorator;
 
 @ccclass('TreasureHunterShopView')
@@ -12,6 +13,8 @@ export class TreasureHunterShopView extends FullView {
     nextBtn: Node = null;
     @Path("back_btn")
     backBtn: Node = null;
+    @Path("shop_panel/ScrollView", VirtureList)
+    productList: VirtureList = null;
 
     onMount(): void {
         this.nextBtn.on(Node.EventType.TOUCH_END, this.onClickNextBtn, this);
