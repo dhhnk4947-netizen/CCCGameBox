@@ -4,8 +4,8 @@ import { Autowired, Singleton } from '../../Common/Tea/Util/SingletonFactory';
 import TAssetManager from '../../Common/Tea/Util/TAssetManager';
 
 export interface TreasureHunterShopConfig {
-    itemPool: number[][],
-    countPool: number[][],
+    itemPool: [id: number, weight: number, minPrice: number, maxPrice: number][],
+    countPool: [count: number, weight: number][],
 }
 
 export interface TreasureHunterMineralItem {
@@ -133,7 +133,7 @@ export class TreasureHunterGlobalContext {
 
     setLevelNumber(level: number) {
         if (!Number.isSafeInteger(level)) throw new RangeError("关卡必须是整数");
-        this.progress.currLevel = Math.max(1, Math.min(level, TreasureHunterGlobalContext.levels.length));
+        this.progress.currLevel = Math.max(1, level);
         this.progress.maxLevel = Math.max(this.progress.maxLevel, this.progress.currLevel);
     }
 
@@ -237,10 +237,10 @@ export class TreasureHunterGlobalContext {
     }
 
     getLevelConfig(level: number) {
-        if (this._levelConfig.length < level) {
+        if (!this._levelConfig?.length) {
             return null;
         }
-        return this._levelConfig[level - 1];
+        return this._levelConfig[Math.min(level, this._levelConfig.length) - 1];
     }
 
     randomWeight(mineralItem: TreasureHunterMineralItem): TreasureHunterMineralItem {

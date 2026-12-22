@@ -1776,7 +1776,9 @@
     "inertia": true,
     "cancelInnerEvents": true,
     "scrollEvents": [],
-    "_content": null,
+    "_content": {
+      "__id__": 53
+    },
     "_id": ""
   },
   {
