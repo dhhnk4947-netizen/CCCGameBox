@@ -3,6 +3,8 @@ import LocallyData from '../../Common/Tea/data/LocallyData';
 import { Autowired, Singleton } from '../../Common/Tea/Util/SingletonFactory';
 import TAssetManager from '../../Common/Tea/Util/TAssetManager';
 
+const BOMB_ID = "20002";
+
 export interface TreasureHunterShopConfig {
     itemPool: [id: number, weight: number, minPrice: number, maxPrice: number][],
     countPool: [count: number, weight: number][],
@@ -63,7 +65,7 @@ export class TreasureHunterGlobalContext {
 
     private static readonly propsConfig = {
         "20001": { name: "套钩绳索", desc: "提升抓钩收回速度" },
-        "20002": { name: "炸弹", desc: "销毁抓钩上的矿物" },
+        [BOMB_ID]: { name: "炸弹", desc: "销毁抓钩上的矿物" },
         "20003": { name: "四叶草", desc: "据说这是幸运的象征" },
         "20004": { name: "宝石图鉴", desc: "增加宝石的价值" },
         "20005": { name: "石头收藏书", desc: "必定存在一个100倍价值的石头" },
@@ -103,6 +105,19 @@ export class TreasureHunterGlobalContext {
 
     restoreProgress(saved: TreasureHunterStorageData) {
         this.progress = TreasureHunterGlobalContext.createProgress(saved);
+    }
+
+    finishLevel(isWin: boolean) {
+        if (!isWin) {
+            this.storage.remove(TreasureHunterGlobalContext.DataKey);
+            this.progress = TreasureHunterGlobalContext.createProgress();
+            return;
+        }
+
+        this.addLevel();
+        const bombs = this.getPropsBykey(BOMB_ID);
+        this.updateProps(bombs > 0 ? { [BOMB_ID]: bombs } : {});
+        this.saveProgress();
     }
 
     saveProgress() {

@@ -1,7 +1,7 @@
 import { _decorator, Node, tween, Tween, UIOpacity, Vec3 } from 'cc';
 import { PopView, TBundleName } from '../../../Common/Tea/UI/UIView';
 import { Path } from '../../../Common/Tea/decorators/tea.decorators';
-import { TreasureHunterGlobalContext, TreasureHunterStorageData } from '../TreasureHunterGlobalContext';
+import { TreasureHunterGlobalContext } from '../TreasureHunterGlobalContext';
 import { TreasureHunterShopView } from './TreasureHunterShopView';
 const { ccclass } = _decorator;
 
@@ -23,7 +23,6 @@ export class TreasureHunterSettlementView extends PopView {
     @Path("winBase/nextBtn")
     nextBtn: Node = null;
 
-    _config: TreasureHunterStorageData = null;
     private winPosition: Vec3;
     private lostPosition: Vec3;
 
@@ -36,7 +35,6 @@ export class TreasureHunterSettlementView extends PopView {
     }
 
     onInit(isWin: boolean): void {
-        this._config = this.getObj(TreasureHunterGlobalContext.DataKey);
         if (isWin) {
             this.showWinAnim();
         } else {
@@ -67,11 +65,7 @@ export class TreasureHunterSettlementView extends PopView {
     }
 
     onClickRetryBtn(e) {
-        const config = TreasureHunterGlobalContext.createProgress({
-            maxLevel: this._config?.maxLevel,
-            maxScore: this._config?.maxScore,
-        });
-        this.trigger(TreasureHunterGlobalContext.EventMsg.RESTART_GAME, config);
+        this.trigger(TreasureHunterGlobalContext.EventMsg.RESTART_GAME, TreasureHunterGlobalContext.createProgress());
         this.hide();
     }
 

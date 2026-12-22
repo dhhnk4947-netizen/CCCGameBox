@@ -162,7 +162,7 @@ export class TreasureHunter extends GameItem {
             this._isPlaying = false;
             this.hook.stop();
             const isWin = this.gameContext.getScore() >= this._levelItemConfig.target_score;
-            this.gameContext.saveProgress();
+            this.gameContext.finishLevel(isWin);
             TreasureHunterSettlementView.show(isWin);
             return;
         }

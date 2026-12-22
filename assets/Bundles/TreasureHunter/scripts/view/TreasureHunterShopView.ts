@@ -131,9 +131,6 @@ export class TreasureHunterShopView extends FullView {
 
 
     onClickNextBtn(e) {
-        const context = this.getInst(TreasureHunterGlobalContext);
-        context.addLevel();
-        context.saveProgress();
         const progress = this.getObj(TreasureHunterGlobalContext.DataKey);
         this.trigger(TreasureHunterGlobalContext.EventMsg.RESTART_GAME, progress);
         this.hide();
