@@ -1,4 +1,4 @@
-import { Collider2D, instantiate, JsonAsset, Node, Prefab, RigidBody2D } from 'cc';
+import { Collider2D, instantiate, JsonAsset, Node, Prefab, RigidBody2D, sp } from 'cc';
 import LocallyData from '../../Common/Tea/data/LocallyData';
 import { Autowired, Singleton } from '../../Common/Tea/Util/SingletonFactory';
 import TAssetManager from '../../Common/Tea/Util/TAssetManager';
@@ -26,6 +26,7 @@ export interface TreasureHunterShopConfig {
 export interface TreasureHunterMineralItem {
     weight: number,
     value: number,
+    isCreature?: boolean,
     awaitTime?: number,
     checkCb?: (mineralItem: TreasureHunterMineralItem) => TreasureHunterMineralItem,
     succCb?: (mineralItem: TreasureHunterMineralItem) => MineralReward,
@@ -63,16 +64,16 @@ export class TreasureHunterGlobalContext {
         "TH10011": { weight: 0, value: 0 },
         "TH10012": { weight: 0.5, value: 1, awaitTime: 0.3 },
         "TH10013": { weight: 0, value: 0 },
-        "TH10014": { weight: 1, value: 2 },   // 蜗牛
-        "TH10015": { weight: 1, value: 602 }, // 钻石蜗牛
-        "TH10016": { weight: 1, value: 100 }, // 地精
-        "TH10017": { weight: 1.5, value: 2 }, // 蝙蝠
+        "TH10014": { weight: 1, value: 2, isCreature: true },   // 蜗牛
+        "TH10015": { weight: 1, value: 602, isCreature: true }, // 钻石蜗牛
+        "TH10016": { weight: 1, value: 100, isCreature: true }, // 地精
+        "TH10017": { weight: 1.5, value: 2, isCreature: true }, // 蝙蝠
     };
 
 
     static readonly levels: TreasureHunterLevelItem[] = [
-        // { configs: ["300001_1", "300001_2", "300001_3"], target_score: 650, time: 60 },
-        { configs: ["300001_3"], target_score: 650, time: 60 },
+        { configs: ["300001_1", "300001_2", "300001_3"], target_score: 650, time: 60 },
+        // { configs: ["300001_3"], target_score: 650, time: 60 },
     ];
 
     static readonly DataKey = "TreasureHunterData";
@@ -83,7 +84,7 @@ export class TreasureHunterGlobalContext {
         [TreasureHunterPropId.Clover]: { name: "四叶草", desc: "据说这是幸运的象征" },
         [TreasureHunterPropId.GemGuide]: { name: "宝石图鉴", desc: "增加宝石的价值" },
         [TreasureHunterPropId.StoneCollectionBook]: { name: "石头收藏书", desc: "存在一块价值为100倍石头" },
-        [TreasureHunterPropId.FreezingAgent]: { name: "生物冷冻剂", desc: "冰冻所有生物并提升价值" },
+        [TreasureHunterPropId.FreezingAgent]: { name: "生物冷冻剂", desc: "冰冻所有生物，每只价值增加100" },
         [TreasureHunterPropId.MysteryBox]: { name: "神秘盲盒", desc: "确实很神秘" },
         [TreasureHunterPropId.FossilCertificate]: { name: "化石鉴定证书", desc: "骨头有20%概率获得15-30倍价值" },
         [TreasureHunterPropId.SnailManual]: { name: "蜗牛驯化手册", desc: "场景中只会存在钻石蜗牛" },
@@ -237,6 +238,11 @@ export class TreasureHunterGlobalContext {
         return key !== "TH10014" || this.getPropsBykey(TreasureHunterPropId.SnailManual) <= 0;
     }
 
+    isCreatureFrozen(key: string) {
+        return TreasureHunterGlobalContext.config[key]?.isCreature === true
+            && this.getPropsBykey(TreasureHunterPropId.FreezingAgent) > 0;
+    }
+
     private readonly bonusStones = new Set<Node>();
 
     initStoneBonuses(levelNode: Node) {
@@ -321,19 +327,22 @@ export class TreasureHunterGlobalContext {
     }
 
     getMineral(key: string) {
-        if (this._minerals == null) {
-            return null;
+        const cargo = this._minerals?.[key];
+        if (!cargo) return null;
+        const ice = cargo.getChildByName("TH10013");
+        if (ice) {
+            const frozen = this.isCreatureFrozen(key);
+            ice.active = frozen;
+            cargo.getChildByName("mineral").getComponent(sp.Skeleton).paused = frozen;
         }
-        if (!this._minerals[key]) {
-            return null;
-        }
-        return this._minerals[key];
+        return cargo;
     }
 
     getMsineralConfig(key: string, node?: Node) {
         const item = this._mineralConfig[key];
         if (!item) return null;
         const config = item.checkCb?.(item) ?? item;
+        if (this.isCreatureFrozen(key)) return { ...config, value: config.value + 100 };
         return node && this.bonusStones.has(node) ? { ...config, value: config.value * 100 } : config;
     }
 

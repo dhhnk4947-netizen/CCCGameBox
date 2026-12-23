@@ -1,4 +1,4 @@
-import { Collider2D, Contact2DType, IPhysics2DContact, Node, sp, tween, Tween, TweenSystem, Vec3 } from 'cc';
+import { Collider2D, Contact2DType, IPhysics2DContact, Node, sp, tween, Tween, TweenSystem, UITransform, Vec3, view } from 'cc';
 
 const mineralEvents: { [key: string]: (node: Node) => void } = {
     "TH10014": snail,
@@ -7,7 +7,10 @@ const mineralEvents: { [key: string]: (node: Node) => void } = {
     "TH10017": bat,
 };
 
-export function startMineralMovement(node: Node) {
+// 冰块和生物是同级节点，首次移动前记下预制体中的相对位置。
+const iceOffsets = new WeakMap<Node, Vec3>();
+
+export function startMineralMovement(node: Node, frozen = false) {
     const mineral = node.getChildByName("mineral");
     if (mineral) mineral.active = true;
 
@@ -17,11 +20,51 @@ export function startMineralMovement(node: Node) {
         vanish.active = false;
     }
 
-    // 只恢复可抓取物和桶身的碰撞，爆炸范围由炸药桶单独控制。
+    const ice = node.getChildByName("TH10013");
+    // 生物本体和冰块只启用其中一个碰撞体，爆炸范围由炸药桶单独控制。
     for (const collider of node.getComponentsInChildren(Collider2D)) {
-        if (collider.tag === 1 || collider.tag === 3) collider.enabled = true;
+        if (collider.tag === 1 || collider.tag === 3) {
+            collider.enabled = collider.node === ice ? frozen : !frozen;
+        }
     }
-    mineralEvents[node.name]?.(node);
+    const move = mineralEvents[node.name];
+    if (!move) return;
+
+    let iceOffset = iceOffsets.get(ice);
+    if (!iceOffset) {
+        iceOffset = ice.position.clone().subtract(mineral.position);
+        iceOffsets.set(ice, iceOffset);
+    }
+    Tween.stopAllByTarget(mineral);
+    const spine = mineral.getComponent(sp.Skeleton);
+    const startPoint = node.getChildByName("startPoint");
+    if (node.name === "TH10016") {
+        spine.setCompleteListener(null);
+        mineral.getComponent(Collider2D).off(Contact2DType.BEGIN_CONTACT);
+        if (frozen) mineral.setPosition(startPoint.position);
+    } else {
+        // 蝙蝠沿纵轴往返，蜗牛沿横轴往返。
+        const endPoint = node.getChildByName("endPoint");
+        const axis = node.name === "TH10017" ? "y" : "x";
+        const startPos = (axis === "y" ? node : mineral).position.clone();
+        const endPos = startPos.clone();
+        startPos[axis] = startPoint.position[axis];
+        endPos[axis] = endPoint.position[axis];
+        startPoint.setPosition(startPos);
+        endPoint.setPosition(endPos);
+        mineral.setPosition(startPos);
+    }
+
+    spine.paused = frozen;
+    if (frozen) {
+        spine.clearTracks();
+        mineral.setScale(Math.abs(mineral.scale.x), mineral.scale.y, mineral.scale.z);
+        ice.setPosition(mineral.position.clone().add(iceOffset));
+        ice.active = true;
+        return;
+    }
+    ice.active = false;
+    move(node);
 }
 
 const goblinSpeed = 80;
@@ -69,33 +112,30 @@ function goblin(node: Node) {
     }
     const spineNode = node.getChildByName("mineral");
     const spine = spineNode.getComponent(sp.Skeleton);
-    const startPoint = node.getChildByName("startPoint");
-    const endPoint = node.getChildByName("endPoint");
-    const startPos = spineNode.position.clone();
-    startPos.x = startPoint.position.x;
-    const endPos = spineNode.position.clone();
-    endPos.x = endPoint.position.x;
-    startPoint.setPosition(startPos);
-    endPoint.setPosition(endPos);
-    spine.setCompleteListener(null);
+    // startPoint 定位移动高度，endPoint 只通过缩放方向控制从哪一侧入场。
+    const direction = node.getChildByName("endPoint").scale.x < 0 ? -1 : 1;
+    const edge = node.getChildByName("startPoint").worldPosition.clone();
+    edge.x = view.getVisibleOrigin().x;
+    const left = node.inverseTransformPoint(new Vec3(), edge);
+    edge.x += view.getVisibleSize().width;
+    const right = node.inverseTransformPoint(new Vec3(), edge);
+    const start = direction > 0 ? left : right;
+    const end = direction > 0 ? right : left;
+
+    // 按地精的锚点和实际宽度留出距离，保证完整进出屏幕。
+    const transform = spineNode.getComponent(UITransform);
+    const scaleX = Math.abs(spineNode.scale.x);
+    const width = transform.width * scaleX;
+    start.x -= direction * width * (1 - transform.anchorX);
+    end.x += direction * width * transform.anchorX;
+    spineNode.setPosition(start);
+    spineNode.setScale(direction * scaleX, spineNode.scale.y, spineNode.scale.z);
     spine.setAnimation(0, "move", true);
-    let scale = new Vec3(
-        startPoint.x > endPoint.x ? -Math.abs(spineNode.scale.x) : Math.abs(spineNode.scale.x),
-        Math.abs(spineNode.scale.y),
-        Math.abs(spineNode.scale.z)
-    );
     const spineCollider = spineNode.getComponent(Collider2D);
-    spineCollider.off(Contact2DType.BEGIN_CONTACT);
     spineCollider.on(Contact2DType.BEGIN_CONTACT, onBeginContact, this);
-    Tween.stopAllByTarget(spineNode);
-    spineNode.setPosition(startPoint.position);
-    const duration = Vec3.distance(startPoint.position, endPoint.position) / goblinSpeed;
-    if (duration === 0) {
-        return;
-    }
+    const duration = Vec3.distance(start, end) / goblinSpeed;
     tween(spineNode)
-        .set({ scale: new Vec3(scale.x, scale.y, scale.z) })
-        .to(duration, { position: endPoint.position })
+        .to(duration, { position: end })
         .call(() => {
             Tween.stopAllByTarget(spineNode);
             node.active = false;
@@ -111,20 +151,12 @@ function snail(node: Node) {
     const spine = spineNode.getComponent(sp.Skeleton);
     const startPoint = node.getChildByName("startPoint");
     const endPoint = node.getChildByName("endPoint");
-    const startPos = spineNode.position.clone();
-    startPos.x = startPoint.position.x;
-    const endPos = spineNode.position.clone();
-    endPos.x = endPoint.position.x;
-    startPoint.setPosition(startPos);
-    endPoint.setPosition(endPos);
     spine.setAnimation(0, "move", true);
     let scale = new Vec3(
         startPoint.x > endPoint.x ? -Math.abs(spineNode.scale.x) : Math.abs(spineNode.scale.x),
         Math.abs(spineNode.scale.y),
         Math.abs(spineNode.scale.z)
     );
-    Tween.stopAllByTarget(spineNode);
-    spineNode.setPosition(startPoint.position);
     const duration = Vec3.distance(startPoint.position, endPoint.position) / snailSpeed;
     if (duration === 0) {
         return;
@@ -145,18 +177,12 @@ const batSwayAmplitude = 20;
 function bat(node: Node) {
     const startPoint = node.getChildByName("startPoint");
     const endPoint = node.getChildByName("endPoint");
-    const startPos = node.position.clone();
-    startPos.y = startPoint.position.y;
-    const endPos = node.position.clone();
-    endPos.y = endPoint.position.y;
-    startPoint.setPosition(startPos);
-    endPoint.setPosition(endPos);
+    const startPos = startPoint.position;
+    const endPos = endPoint.position;
 
     const spineNode = node.getChildByName("mineral");
     const spine = spineNode.getComponent(sp.Skeleton);
     spine.setAnimation(0, "flap", true);
-    Tween.stopAllByTarget(spineNode);
-    spineNode.setPosition(startPoint.position);
 
     const distance = Vec3.distance(startPoint.position, endPoint.position);
     if (distance === 0) {

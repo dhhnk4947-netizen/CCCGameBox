@@ -205,7 +205,7 @@ export class TreasureHunter extends GameItem {
         this.clearBarrelEffects();
         for (const mineral of levelNode.children) {
             const active = this.gameContext.isMineralEnabled(mineral.name);
-            if (active) startMineralMovement(mineral);
+            if (active) startMineralMovement(mineral, this.gameContext.isCreatureFrozen(mineral.name));
             mineral.active = active;
         }
         this.gameContext.initStoneBonuses(levelNode);
