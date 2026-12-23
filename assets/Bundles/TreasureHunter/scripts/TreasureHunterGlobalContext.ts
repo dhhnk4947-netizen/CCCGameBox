@@ -71,7 +71,8 @@ export class TreasureHunterGlobalContext {
 
 
     static readonly levels: TreasureHunterLevelItem[] = [
-        { configs: ["300001_1", "300001_2", "300001_3"], target_score: 650, time: 60 },
+        // { configs: ["300001_1", "300001_2", "300001_3"], target_score: 650, time: 60 },
+        { configs: ["300001_3"], target_score: 650, time: 60 },
     ];
 
     static readonly DataKey = "TreasureHunterData";
@@ -81,10 +82,10 @@ export class TreasureHunterGlobalContext {
         [TreasureHunterPropId.Bomb]: { name: "炸弹", desc: "销毁抓钩上的矿物" },
         [TreasureHunterPropId.Clover]: { name: "四叶草", desc: "据说这是幸运的象征" },
         [TreasureHunterPropId.GemGuide]: { name: "宝石图鉴", desc: "增加宝石的价值" },
-        [TreasureHunterPropId.StoneCollectionBook]: { name: "石头收藏书", desc: "必定存在一个100倍价值的石头" },
+        [TreasureHunterPropId.StoneCollectionBook]: { name: "石头收藏书", desc: "每本让一块不同的石头价值变为100倍" },
         [TreasureHunterPropId.FreezingAgent]: { name: "生物冷冻剂", desc: "冰冻所有生物并提升价值" },
         [TreasureHunterPropId.MysteryBox]: { name: "神秘盲盒", desc: "确实很神秘" },
-        [TreasureHunterPropId.FossilCertificate]: { name: "化石鉴定证书", desc: "骨头存在概率得到15-30倍价值" },
+        [TreasureHunterPropId.FossilCertificate]: { name: "化石鉴定证书", desc: "骨头有20%概率获得15-30倍价值" },
         [TreasureHunterPropId.SnailManual]: { name: "蜗牛驯化手册", desc: "场景中只会存在钻石蜗牛" },
     };
 
@@ -116,7 +117,19 @@ export class TreasureHunterGlobalContext {
         })
     }
 
+    // 临时测试开关，设为 false 恢复按关卡生成商品。
+    private readonly useTestShop = true;
+
+    private getTestShopConfig(): TreasureHunterShopConfig {
+        const ids = Object.keys(TreasureHunterGlobalContext.propsConfig);
+        return {
+            itemPool: ids.map(id => [Number(id), 1, 1, 1]),
+            countPool: [[ids.length, 1]],
+        };
+    }
+
     getCurrentShopConfig(): TreasureHunterShopConfig | undefined {
+        if (this.useTestShop) return this.getTestShopConfig();
         const config = this.shopConfig[this.getLevelNumber()];
         if (!config) return;
         return {
@@ -130,6 +143,7 @@ export class TreasureHunterGlobalContext {
     }
 
     finishLevel(isWin: boolean) {
+        this.bonusStones.clear();
         if (!isWin) {
             this.storage.remove(TreasureHunterGlobalContext.DataKey);
             this.progress = TreasureHunterGlobalContext.createProgress();
@@ -223,6 +237,22 @@ export class TreasureHunterGlobalContext {
         return key !== "TH10014" || this.getPropsBykey(TreasureHunterPropId.SnailManual) <= 0;
     }
 
+    private readonly bonusStones = new Set<Node>();
+
+    initStoneBonuses(levelNode: Node) {
+        this.bonusStones.clear();
+        const books = this.getPropsBykey(TreasureHunterPropId.StoneCollectionBook);
+        if (books <= 0) return;
+
+        // 同编号的石头也各自独立，每本书从剩余节点中抽取一块。
+        const stones = levelNode.children.filter(node =>
+            node.active && (node.name === "TH10005" || node.name === "TH10006"));
+        for (let i = 0; i < books && stones.length > 0; i++) {
+            const index = Math.floor(Math.random() * stones.length);
+            this.bonusStones.add(stones.splice(index, 1)[0]);
+        }
+    }
+
     private _mineralConfig: { [key: string]: TreasureHunterMineralItem } = null;
     private _levelConfig: TreasureHunterLevelItem[] = null;
     private _levels: { [key: string]: Node } = null;
@@ -279,6 +309,15 @@ export class TreasureHunterGlobalContext {
         };
         this._mineralConfig["TH10008"].checkCb = applyGemBonus;
         this._mineralConfig["TH10015"].checkCb = applyGemBonus;
+
+        const fossilReward = (item: TreasureHunterMineralItem) => {
+            if (this.getPropsBykey(TreasureHunterPropId.FossilCertificate) <= 0 || Math.random() >= 0.2) {
+                return item.value;
+            }
+            return item.value * (15 + Math.floor(Math.random() * 16));
+        };
+        this._mineralConfig["TH10009"].succCb = fossilReward;
+        this._mineralConfig["TH10010"].succCb = fossilReward;
     }
 
     getMineral(key: string) {
@@ -291,12 +330,11 @@ export class TreasureHunterGlobalContext {
         return this._minerals[key];
     }
 
-    getMsineralConfig(key: string) {
-        if (!this._mineralConfig[key]) {
-            return null;
-        }
-        const config: TreasureHunterMineralItem = this._mineralConfig[key].checkCb ? this._mineralConfig[key].checkCb(this._mineralConfig[key]) : this._mineralConfig[key];
-        return config;
+    getMsineralConfig(key: string, node?: Node) {
+        const item = this._mineralConfig[key];
+        if (!item) return null;
+        const config = item.checkCb?.(item) ?? item;
+        return node && this.bonusStones.has(node) ? { ...config, value: config.value * 100 } : config;
     }
 
     getLevel(key: string) {
@@ -339,6 +377,7 @@ export class TreasureHunterGlobalContext {
     }
 
     clearMineralConfig() {
+        this.bonusStones.clear();
         this._mineralConfig = null;
         this._minerals = null;
         this._levelConfig = null;

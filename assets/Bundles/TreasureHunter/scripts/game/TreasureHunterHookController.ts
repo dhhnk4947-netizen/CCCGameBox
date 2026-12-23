@@ -14,7 +14,7 @@ interface HookNodes {
 }
 
 interface HookActions {
-    resolveMineral(key: string): TreasureHunterMineralItem;
+    resolveMineral(key: string, node: Node): TreasureHunterMineralItem;
     getCargo(key: string): Node;
     getPullMultiplier(weight: number): number;
     tryUseBomb(): boolean;
@@ -118,7 +118,7 @@ export class TreasureHunterHookController {
         if (other.tag !== 1 && other.tag !== 3) return;
         const root = other.node.parent;
         const key = other.tag === 3 ? 'TH10012' : root.name;
-        const item = this.actions.resolveMineral(key);
+        const item = this.actions.resolveMineral(key, root);
         if (!item) return;
 
         this.state = HookState.Waiting;

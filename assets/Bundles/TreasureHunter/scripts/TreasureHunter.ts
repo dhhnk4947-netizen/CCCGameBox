@@ -75,7 +75,7 @@ export class TreasureHunter extends GameItem {
     }
     onMount(): void {
         this.hook = new TreasureHunterHookController(this, {
-            resolveMineral: key => this.gameContext.getMsineralConfig(key),
+            resolveMineral: (key, node) => this.gameContext.getMsineralConfig(key, node),
             getCargo: key => this.gameContext.getMineral(key),
             getPullMultiplier: weight => this.gameContext.getPullMultiplier(weight),
             tryUseBomb: () => {
@@ -208,6 +208,7 @@ export class TreasureHunter extends GameItem {
             if (active) startMineralMovement(mineral);
             mineral.active = active;
         }
+        this.gameContext.initStoneBonuses(levelNode);
     }
     
     loadLevelConfig() {
