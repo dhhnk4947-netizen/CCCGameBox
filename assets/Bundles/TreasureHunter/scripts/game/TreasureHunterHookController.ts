@@ -16,7 +16,7 @@ interface HookNodes {
 interface HookActions {
     resolveMineral(key: string): TreasureHunterMineralItem;
     getCargo(key: string): Node;
-    getPullMultiplier(): number;
+    getPullMultiplier(weight: number): number;
     tryUseBomb(): boolean;
     explode(node: Node): void;
     delivered(item: TreasureHunterMineralItem): void;
@@ -124,7 +124,7 @@ export class TreasureHunterHookController {
         this.key = key;
         this.item = item;
         this.delay = item.awaitTime || 0;
-        this.speedMultiplier = this.actions.getPullMultiplier() / (item.weight > 0 ? item.weight : 1);
+        this.speedMultiplier = this.actions.getPullMultiplier(item.weight);
         other.node.parent.active = false;
         if (other.tag === 3) this.actions.explode(root.getChildByName('spine'));
     }

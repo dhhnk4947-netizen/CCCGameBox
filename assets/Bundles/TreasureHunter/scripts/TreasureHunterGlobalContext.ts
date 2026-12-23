@@ -71,7 +71,7 @@ export class TreasureHunterGlobalContext {
 
 
     static readonly levels: TreasureHunterLevelItem[] = [
-        { configs: ["LEVEL_10001"], target_score: 650, time: 60 },
+        { configs: ["300001_1", "300001_2", "300001_3"], target_score: 650, time: 60 },
     ];
 
     static readonly DataKey = "TreasureHunterData";
@@ -106,9 +106,9 @@ export class TreasureHunterGlobalContext {
     private progress = TreasureHunterGlobalContext.createProgress();
     shopConfig: { [key: number]: TreasureHunterShopConfig } = {};
 
-    initShopConfig(){
-        TAssetManager.load("config/ShopConfig", "TreasureHunter", JsonAsset, (err, assert: JsonAsset)=>{
-            if(err){
+    initShopConfig() {
+        TAssetManager.load("config/ShopConfig", "TreasureHunter", JsonAsset, (err, assert: JsonAsset) => {
+            if (err) {
                 ERROR(err);
                 return;
             }
@@ -190,15 +190,15 @@ export class TreasureHunterGlobalContext {
         this.progress.props = props;
     }
 
-    addPropsBykey(key: string, val: number){
+    addPropsBykey(key: string, val: number) {
         this.progress.props[key] = this.getPropsBykey(key) + val;
     }
 
-    getPropsBykey(key: string){
+    getPropsBykey(key: string) {
         return this.progress.props[key] || 0;
     }
 
-    getPropsConfigByKey(key: string){
+    getPropsConfigByKey(key: string) {
         return TreasureHunterGlobalContext.propsConfig[key];
     }
 
@@ -213,9 +213,10 @@ export class TreasureHunterGlobalContext {
         return true;
     }
 
-    getPullMultiplier() {
+    getPullMultiplier(weight = 1) {
         if (this.getPropsBykey(TreasureHunterPropId.Strength) > 0) return 4;
-        return this.getPropsBykey(TreasureHunterPropId.Rope) > 0 ? 2 : 1;
+        const ropeMultiplier = this.getPropsBykey(TreasureHunterPropId.Rope) > 0 ? 2 : 1;
+        return ropeMultiplier / (weight > 0 ? weight : 1);
     }
 
     isMineralEnabled(key: string) {
@@ -227,13 +228,13 @@ export class TreasureHunterGlobalContext {
     private _levels: { [key: string]: Node } = null;
     private _minerals: { [key: string]: Node } = null;
 
-    initConfig(){
+    initConfig() {
         this.initMineralConfig();
         this.initLevels();
     }
 
-    initLevels(){
-        if(this._levels == null){
+    initLevels() {
+        if (this._levels == null) {
             TAssetManager.loadDir("prefabs/level", "TreasureHunter", (err, assets) => {
                 if (err) {
                     return;
@@ -278,8 +279,8 @@ export class TreasureHunterGlobalContext {
         this._mineralConfig["TH10015"].checkCb = applyGemBonus;
     }
 
-    getMineral(key: string){
-        if(this._minerals == null){
+    getMineral(key: string) {
+        if (this._minerals == null) {
             return null;
         }
         if (!this._minerals[key]) {
@@ -296,7 +297,7 @@ export class TreasureHunterGlobalContext {
         return config;
     }
 
-    getLevel(key: string){
+    getLevel(key: string) {
         return this._levels[key] || null;
     }
 
@@ -335,7 +336,7 @@ export class TreasureHunterGlobalContext {
         return reward;
     }
 
-    clearMineralConfig(){
+    clearMineralConfig() {
         this._mineralConfig = null;
         this._minerals = null;
         this._levelConfig = null;

@@ -76,7 +76,7 @@ export class TreasureHunter extends GameItem {
         this.hook = new TreasureHunterHookController(this, {
             resolveMineral: key => this.gameContext.getMsineralConfig(key),
             getCargo: key => this.gameContext.getMineral(key),
-            getPullMultiplier: () => this.gameContext.getPullMultiplier(),
+            getPullMultiplier: weight => this.gameContext.getPullMultiplier(weight),
             tryUseBomb: () => {
                 if (!this.gameContext.tryUseBomb()) return false;
                 this.refreshBombCount();
@@ -164,22 +164,28 @@ export class TreasureHunter extends GameItem {
     }
 
     onClickQuitBtn(e) {
-        stopGame();
+        this.endLevel();
     }
 
     protected update(dt: number): void {
         if (!this._isPlaying) return;
-        this.time = Math.max(0, this.time - dt);
-        if (this.time === 0) {
-            this._isPlaying = false;
-            this.hook.stop();
-            const isWin = this.gameContext.getScore() >= this._levelItemConfig.target_score;
-            this.gameContext.finishLevel(isWin);
-            this.refreshBombCount();
-            TreasureHunterSettlementView.show(isWin);
+        if (this.time <= dt) {
+            this.endLevel();
             return;
         }
+        this.time -= dt;
         this.hook.update(dt);
+    }
+
+    private endLevel() {
+        if (!this._isPlaying) return;
+        this._isPlaying = false;
+        this.time = 0;
+        this.hook.stop();
+        const isWin = this.gameContext.getScore() >= this._levelItemConfig.target_score;
+        this.gameContext.finishLevel(isWin);
+        this.refreshBombCount();
+        TreasureHunterSettlementView.show(isWin);
     }
 
     initLevel(levelNode: Node) {
