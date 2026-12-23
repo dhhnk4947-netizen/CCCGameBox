@@ -3,9 +3,9 @@ import { Path } from '../../../Common/Tea/decorators/tea.decorators';
 import { TBundleName, FullView } from '../../../Common/Tea/UI/UIView';
 const { ccclass, property } = _decorator;
 
-@ccclass('JapenStudentWordsListView')
+@ccclass('JapenStudentWordListView')
 @TBundleName("JapenStudent")
-export class JapenStudentWordsListView extends FullView {
+export class JapenStudentWordListView extends FullView {
     @Path('')
     quitBtn: Node = null;
 

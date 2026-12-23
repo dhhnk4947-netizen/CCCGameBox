@@ -7,7 +7,7 @@ const { ccclass, property } = _decorator;
 @ccclass('JapenStudentHomeView')
 @TBundleName("JapenStudent")
 export class JapenStudentHomeView extends FullView {
-    @Path('')
+    @Path('quitBtn')
     quitBtn: Node = null;
     @Path('')
     randomBtn: Node = null;
