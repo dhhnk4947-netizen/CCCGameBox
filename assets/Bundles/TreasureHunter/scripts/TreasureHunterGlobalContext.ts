@@ -3,9 +3,20 @@ import LocallyData from '../../Common/Tea/data/LocallyData';
 import { Autowired, Singleton } from '../../Common/Tea/Util/SingletonFactory';
 import TAssetManager from '../../Common/Tea/Util/TAssetManager';
 
-const STRENGTH_ID = "20000";
-const BOMB_ID = "20002";
-type MineralReward = number | typeof STRENGTH_ID | typeof BOMB_ID;
+export enum TreasureHunterPropId {
+    Strength = "20000",
+    Rope = "20001",
+    Bomb = "20002",
+    Clover = "20003",
+    GemGuide = "20004",
+    StoneCollectionBook = "20005",
+    FreezingAgent = "20006",
+    MysteryBox = "20007",
+    FossilCertificate = "20008",
+    SnailManual = "20009",
+}
+
+type MineralReward = number | TreasureHunterPropId.Strength | TreasureHunterPropId.Bomb;
 
 export interface TreasureHunterShopConfig {
     itemPool: [id: number, weight: number, minPrice: number, maxPrice: number][],
@@ -60,21 +71,21 @@ export class TreasureHunterGlobalContext {
 
 
     static readonly levels: TreasureHunterLevelItem[] = [
-        { configs: ["LEVEL_10001"], target_score: 650, time: 10 },
+        { configs: ["LEVEL_10001"], target_score: 650, time: 60 },
     ];
 
     static readonly DataKey = "TreasureHunterData";
 
     private static readonly propsConfig = {
-        "20001": { name: "套钩绳索", desc: "提升抓钩收回速度" },
-        [BOMB_ID]: { name: "炸弹", desc: "销毁抓钩上的矿物" },
-        "20003": { name: "四叶草", desc: "据说这是幸运的象征" },
-        "20004": { name: "宝石图鉴", desc: "增加宝石的价值" },
-        "20005": { name: "石头收藏书", desc: "必定存在一个100倍价值的石头" },
-        "20006": { name: "生物冷冻剂", desc: "冰冻所有生物并提升价值" },
-        "20007": { name: "神秘盲盒", desc: "确实很神秘" },
-        "20008": { name: "化石鉴定证书", desc: "骨头存在概率得到15-30倍价值" },
-        "20009": { name: "蜗牛驯化手册", desc: "场景中只会存在钻石蜗牛" },
+        [TreasureHunterPropId.Rope]: { name: "套钩绳索", desc: "提升抓钩收回速度" },
+        [TreasureHunterPropId.Bomb]: { name: "炸弹", desc: "销毁抓钩上的矿物" },
+        [TreasureHunterPropId.Clover]: { name: "四叶草", desc: "据说这是幸运的象征" },
+        [TreasureHunterPropId.GemGuide]: { name: "宝石图鉴", desc: "增加宝石的价值" },
+        [TreasureHunterPropId.StoneCollectionBook]: { name: "石头收藏书", desc: "必定存在一个100倍价值的石头" },
+        [TreasureHunterPropId.FreezingAgent]: { name: "生物冷冻剂", desc: "冰冻所有生物并提升价值" },
+        [TreasureHunterPropId.MysteryBox]: { name: "神秘盲盒", desc: "确实很神秘" },
+        [TreasureHunterPropId.FossilCertificate]: { name: "化石鉴定证书", desc: "骨头存在概率得到15-30倍价值" },
+        [TreasureHunterPropId.SnailManual]: { name: "蜗牛驯化手册", desc: "场景中只会存在钻石蜗牛" },
     };
 
     static createProgress(saved: Partial<TreasureHunterStorageData> = {}): TreasureHunterStorageData {
@@ -110,7 +121,7 @@ export class TreasureHunterGlobalContext {
         if (!config) return;
         return {
             ...config,
-            itemPool: config.itemPool.filter(([id]) => String(id) !== STRENGTH_ID),
+            itemPool: config.itemPool.filter(([id]) => String(id) !== TreasureHunterPropId.Strength),
         };
     }
 
@@ -127,7 +138,7 @@ export class TreasureHunterGlobalContext {
 
         this.addLevel();
         const bombs = this.getBombCount();
-        this.updateProps(bombs > 0 ? { [BOMB_ID]: bombs } : {});
+        this.updateProps(bombs > 0 ? { [TreasureHunterPropId.Bomb]: bombs } : {});
         this.saveProgress();
     }
 
@@ -192,18 +203,23 @@ export class TreasureHunterGlobalContext {
     }
 
     getBombCount() {
-        return Math.max(0, this.getPropsBykey(BOMB_ID));
+        return Math.max(0, this.getPropsBykey(TreasureHunterPropId.Bomb));
     }
 
     tryUseBomb() {
         const count = this.getBombCount();
         if (count < 1) return false;
-        this.updatePropsBykey(BOMB_ID, count - 1);
+        this.updatePropsBykey(TreasureHunterPropId.Bomb, count - 1);
         return true;
     }
 
     getPullMultiplier() {
-        return this.getPropsBykey(STRENGTH_ID) > 0 ? 4 : 1;
+        if (this.getPropsBykey(TreasureHunterPropId.Strength) > 0) return 4;
+        return this.getPropsBykey(TreasureHunterPropId.Rope) > 0 ? 2 : 1;
+    }
+
+    isMineralEnabled(key: string) {
+        return key !== "TH10014" || this.getPropsBykey(TreasureHunterPropId.SnailManual) <= 0;
     }
 
     private _mineralConfig: { [key: string]: TreasureHunterMineralItem } = null;
@@ -252,7 +268,14 @@ export class TreasureHunterGlobalContext {
         }
         this._mineralConfig = JSON.parse(JSON.stringify(TreasureHunterGlobalContext.config));
         this._mineralConfig["TH10007"].checkCb = this.randomWeight;
-        this._mineralConfig["TH10007"].succCb = this.randomProps;
+        this._mineralConfig["TH10007"].succCb = () => this.randomProps();
+
+        const applyGemBonus = (item: TreasureHunterMineralItem) => {
+            if (this.getPropsBykey(TreasureHunterPropId.GemGuide) <= 0) return item;
+            return { ...item, value: item.value + 300 };
+        };
+        this._mineralConfig["TH10008"].checkCb = applyGemBonus;
+        this._mineralConfig["TH10015"].checkCb = applyGemBonus;
     }
 
     getMineral(key: string){
@@ -289,20 +312,23 @@ export class TreasureHunterGlobalContext {
     }
 
     randomProps(): MineralReward {
+        const hasClover = this.getPropsBykey(TreasureHunterPropId.Clover) > 0;
+        const propChance = hasClover ? 0.8 : 2 / 3;
         const roll = Math.random();
-        if (roll < 1 / 3) return STRENGTH_ID;
-        if (roll < 2 / 3) return BOMB_ID;
-        return 50 + Math.floor(Math.random() * (900 - 50 + 1));
+        if (roll < propChance / 2) return TreasureHunterPropId.Strength;
+        if (roll < propChance) return TreasureHunterPropId.Bomb;
+        const minScore = hasClover ? 200 : 50;
+        return minScore + Math.floor(Math.random() * (900 - minScore + 1));
     }
 
     collectMineral(item: TreasureHunterMineralItem): string | number {
         const reward = item.succCb?.(item) ?? item.value;
-        if (reward === STRENGTH_ID) {
-            this.updatePropsBykey(STRENGTH_ID, 1);
+        if (reward === TreasureHunterPropId.Strength) {
+            this.updatePropsBykey(reward, 1);
             return "I'm strong.";
         }
-        if (reward === BOMB_ID) {
-            this.updatePropsBykey(BOMB_ID, this.getBombCount() + 1);
+        if (reward === TreasureHunterPropId.Bomb) {
+            this.updatePropsBykey(reward, this.getBombCount() + 1);
             return "炸弹 +1";
         }
         this.addScore(reward);

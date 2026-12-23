@@ -184,8 +184,9 @@ export class TreasureHunter extends GameItem {
 
     initLevel(levelNode: Node) {
         for (const mineral of levelNode.children) {
-            startMineralMovement(mineral);
-            mineral.active = true;
+            const active = this.gameContext.isMineralEnabled(mineral.name);
+            if (active) startMineralMovement(mineral);
+            mineral.active = active;
         }
     }
     

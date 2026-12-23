@@ -2,11 +2,10 @@ import { _decorator, EventTouch, Label, Node, Sprite, SpriteFrame } from 'cc';
 import { FullView, onShow, TBundleName } from '../../../Common/Tea/UI/UIView';
 import TAssetManager from '../../../Common/Tea/Util/TAssetManager';
 import { Path } from '../../../Common/Tea/decorators/tea.decorators';
-import { TreasureHunterGlobalContext } from '../TreasureHunterGlobalContext';
+import { TreasureHunterGlobalContext, TreasureHunterPropId } from '../TreasureHunterGlobalContext';
 import { TreasureHunterHomeView } from './TreasureHunterHomeView';
 import { VirtureList } from '../../../Common/Tea/components/VirtureList';
 const { ccclass } = _decorator;
-const MYSTERY_BOX_ID = 20007;
 
 interface ShopProduct {
     id: number;
@@ -65,14 +64,15 @@ export class TreasureHunterShopView extends FullView {
 
     private renderProduct(item: Node, product: ShopProduct) {
         const { id, price, purchased } = product;
-        const prop = this.getInst(TreasureHunterGlobalContext).getPropsConfigByKey(String(id));
-        const emptyBox = purchased && id === MYSTERY_BOX_ID;
+        const propId = String(id);
+        const prop = this.getInst(TreasureHunterGlobalContext).getPropsConfigByKey(propId);
+        const emptyBox = purchased && propId === TreasureHunterPropId.MysteryBox;
         item.getChildByPath("title/label").getComponent(Label).string = prop.name;
         item.getChildByName("desc").getComponent(Label).string = emptyBox ? "盲盒是空的" : prop.desc;
         item.getChildByPath("coin/label").getComponent(Label).string = purchased ? "已购买" : String(price);
 
         const icon = item.getChildByName("icon").getComponent(Sprite);
-        if (icon.spriteFrame?.name === String(id)) return;
+        if (icon.spriteFrame?.name === propId) return;
         icon.spriteFrame = null;
         TAssetManager.load(`textures/TreasureHunterShopView/props/${id}/spriteFrame`, "TreasureHunter", SpriteFrame, (err, frame) => {
             if (!err && icon.isValid && this.itemProducts.get(item)?.id === id) {
@@ -94,7 +94,9 @@ export class TreasureHunterShopView extends FullView {
             return;
         }
 
-        const rewardId = product.id === MYSTERY_BOX_ID ? this.openMysteryBox(context) : product.id;
+        const rewardId = String(product.id) === TreasureHunterPropId.MysteryBox
+            ? this.openMysteryBox(context)
+            : product.id;
         product.purchased = true;
         context.removeScore(product.price);
         if (rewardId !== undefined) {
@@ -109,7 +111,7 @@ export class TreasureHunterShopView extends FullView {
     private openMysteryBox(context: TreasureHunterGlobalContext): number | undefined {
         if (Math.random() < 0.4) return undefined;
         const config = context.getCurrentShopConfig();
-        const rewards = config.itemPool.filter(([id]) => id !== MYSTERY_BOX_ID);
+        const rewards = config.itemPool.filter(([id]) => String(id) !== TreasureHunterPropId.MysteryBox);
         return this.drawWeighted(rewards)?.[0];
     }
 
