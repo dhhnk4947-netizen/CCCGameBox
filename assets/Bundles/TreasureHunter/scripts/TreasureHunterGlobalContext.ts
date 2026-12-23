@@ -82,7 +82,7 @@ export class TreasureHunterGlobalContext {
         [TreasureHunterPropId.Bomb]: { name: "炸弹", desc: "销毁抓钩上的矿物" },
         [TreasureHunterPropId.Clover]: { name: "四叶草", desc: "据说这是幸运的象征" },
         [TreasureHunterPropId.GemGuide]: { name: "宝石图鉴", desc: "增加宝石的价值" },
-        [TreasureHunterPropId.StoneCollectionBook]: { name: "石头收藏书", desc: "每本让一块不同的石头价值变为100倍" },
+        [TreasureHunterPropId.StoneCollectionBook]: { name: "石头收藏书", desc: "存在一块价值为100倍石头" },
         [TreasureHunterPropId.FreezingAgent]: { name: "生物冷冻剂", desc: "冰冻所有生物并提升价值" },
         [TreasureHunterPropId.MysteryBox]: { name: "神秘盲盒", desc: "确实很神秘" },
         [TreasureHunterPropId.FossilCertificate]: { name: "化石鉴定证书", desc: "骨头有20%概率获得15-30倍价值" },
