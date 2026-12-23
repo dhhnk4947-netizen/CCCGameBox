@@ -8,15 +8,18 @@ const mineralEvents: { [key: string]: (node: Node) => void } = {
 };
 
 export function startMineralMovement(node: Node) {
-    const collider = node.getChildByName("mineral")?.getComponent(Collider2D);
-    if (collider?.tag === 1 && !collider.enabled) {
-        // 关卡复用矿物节点，上一局的消失动画可能还没结束。
-        const vanish = node.getChildByName("vanish");
-        if (vanish) {
-            vanish.getComponent(sp.Skeleton)?.setCompleteListener(null);
-            vanish.active = false;
-        }
-        collider.enabled = true;
+    const mineral = node.getChildByName("mineral");
+    if (mineral) mineral.active = true;
+
+    const vanish = node.getChildByName("vanish");
+    if (vanish?.active) {
+        vanish.getComponent(sp.Skeleton)?.setCompleteListener(null);
+        vanish.active = false;
+    }
+
+    // 只恢复可抓取物和桶身的碰撞，爆炸范围由炸药桶单独控制。
+    for (const collider of node.getComponentsInChildren(Collider2D)) {
+        if (collider.tag === 1 || collider.tag === 3) collider.enabled = true;
     }
     mineralEvents[node.name]?.(node);
 }
@@ -36,24 +39,29 @@ function goblin(node: Node) {
             TweenSystem.instance.ActionManager.pauseTarget(selfCollider.node);
             const selfSpine = selfCollider.node.getComponent(sp.Skeleton);
             Tween.stopAllByTarget(otherCollider.node);
-            const vanishSpineNode = otherCollider.node.parent.getChildByName("vanish");
-            vanishSpineNode.setPosition(otherCollider.node.position);
-            const vanishSpine = vanishSpineNode.getComponent(sp.Skeleton);
+            const target = otherCollider.node.parent;
+            const vanish = target.getChildByName("vanish")?.getComponent(sp.Skeleton);
+            const finishAttack = () => {
+                target.active = false;
+                attacking = false;
+                selfSpine.setAnimation(0, "move", true);
+                TweenSystem.instance.ActionManager.resumeTarget(selfCollider.node);
+                selfCollider.enabled = true;
+            };
             selfSpine.setAnimation(0, "attack", false);
             selfSpine.setCompleteListener(() => {
                 selfSpine.setCompleteListener(null);
-                vanishSpineNode.active = true;
-                vanishSpine.setAnimation(0, "center_collapse", false);
-                vanishSpine.setCompleteListener(() => {
-                    vanishSpine.setCompleteListener(null);
-                    otherCollider.node.parent.active = false;
-                    vanishSpineNode.active = false;
-                    attacking = false;
-                    selfSpine.setAnimation(0, "move", true);
-                    TweenSystem.instance.ActionManager.resumeTarget(selfCollider.node);
-                    requestAnimationFrame(() => {
-                        selfCollider.enabled = true;
-                    })
+                if (!vanish) {
+                    finishAttack();
+                    return;
+                }
+                vanish.node.setPosition(otherCollider.node.position);
+                vanish.node.active = true;
+                vanish.setAnimation(0, "center_collapse", false);
+                vanish.setCompleteListener(() => {
+                    vanish.setCompleteListener(null);
+                    vanish.node.active = false;
+                    finishAttack();
                 });
             });
             return

@@ -58,6 +58,7 @@ export class TreasureHunter extends GameItem {
     gameContext: TreasureHunterGlobalContext = null;
 
     private hook: TreasureHunterHookController;
+    private readonly barrelCleanups = new Set<() => void>();
 
     _time: number = 0;
 
@@ -123,6 +124,7 @@ export class TreasureHunter extends GameItem {
         this.unschedule(this.loadLevelConfig);
         this._isPlaying = false;
         this.hook.stop();
+        this.clearBarrelEffects();
         this.gameContext.clearMineralConfig();
         this.off(TreasureHunterGlobalContext.EventMsg.RESTART_GAME, this.initGame);
     }
@@ -136,30 +138,40 @@ export class TreasureHunter extends GameItem {
     }
 
     onBarrelBeginContact(selfCollider: Collider2D, otherCollider: Collider2D, contact: IPhysics2DContact | null) {
-        if (otherCollider.tag == 1) {
-            otherCollider.node.active = false;
+        if (this._isPlaying && otherCollider.tag === 1) {
+            otherCollider.node.parent.active = false;
         }
     }
 
-    registerBarrelContact(collider: Collider2D) {
-        collider.on(Contact2DType.BEGIN_CONTACT, this.onBarrelBeginContact, this);
-        this.scheduleOnce(() => {
-            collider.off(Contact2DType.BEGIN_CONTACT);
-        })
+    private clearBarrelEffects() {
+        for (const cleanup of this.barrelCleanups) cleanup();
     }
 
     barrelEvent(spineNode: Node) {
-        spineNode.active = true;
         const rigidBody = spineNode.getComponent(RigidBody2D);
         const collider = spineNode.getComponent(BoxCollider2D);
+        const spine = spineNode.getComponent(sp.Skeleton);
+        const cleanup = () => {
+            if (!this.barrelCleanups.delete(cleanup)) return;
+            this.unschedule(cleanup);
+            spine.setCompleteListener(null);
+            collider.off(Contact2DType.BEGIN_CONTACT, this.onBarrelBeginContact, this);
+            collider.enabled = false;
+            rigidBody.enabled = false;
+            spineNode.active = false;
+        };
+        this.barrelCleanups.add(cleanup);
         rigidBody.enabled = false;
         collider.enabled = false;
-        const spine = spineNode.getComponent(sp.Skeleton);
+        spineNode.active = true;
         spine.setAnimation(0, "explode", false);
         spine.setCompleteListener(() => {
+            if (!this.barrelCleanups.has(cleanup)) return;
+            spine.setCompleteListener(null);
+            collider.on(Contact2DType.BEGIN_CONTACT, this.onBarrelBeginContact, this);
             rigidBody.enabled = true;
             collider.enabled = true;
-            this.registerBarrelContact(collider);
+            this.scheduleOnce(cleanup);
         });
     }
 
@@ -182,6 +194,7 @@ export class TreasureHunter extends GameItem {
         this._isPlaying = false;
         this.time = 0;
         this.hook.stop();
+        this.clearBarrelEffects();
         const isWin = this.gameContext.getScore() >= this._levelItemConfig.target_score;
         this.gameContext.finishLevel(isWin);
         this.refreshBombCount();
@@ -189,6 +202,7 @@ export class TreasureHunter extends GameItem {
     }
 
     initLevel(levelNode: Node) {
+        this.clearBarrelEffects();
         for (const mineral of levelNode.children) {
             const active = this.gameContext.isMineralEnabled(mineral.name);
             if (active) startMineralMovement(mineral);

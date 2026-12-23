@@ -81,7 +81,9 @@ export class TreasureHunterHookController {
         this.stop();
         this.setLength(minimumLength);
         this.speedMultiplier = 1;
+        this.clawSkeleton.clearTracks();
         this.clawSkeleton.timeScale = 1;
+        this.clawSkeleton.setAnimation(0, 'hold_closed', false);
         this.miner.setAnimation(0, 'idle', false);
         this.rope.angle = -75;
         const swing = tween(this.rope).to(2.8, { angle: 75 }).to(2.8, { angle: -75 });
@@ -125,8 +127,13 @@ export class TreasureHunterHookController {
         this.item = item;
         this.delay = item.awaitTime || 0;
         this.speedMultiplier = this.actions.getPullMultiplier(item.weight);
-        other.node.parent.active = false;
-        if (other.tag === 3) this.actions.explode(root.getChildByName('spine'));
+        if (other.tag === 3) {
+            // 爆炸特效与桶身共用父节点。
+            other.node.active = false;
+            this.actions.explode(root.getChildByName('spine'));
+        } else {
+            root.active = false;
+        }
     }
 
     update(dt: number) {

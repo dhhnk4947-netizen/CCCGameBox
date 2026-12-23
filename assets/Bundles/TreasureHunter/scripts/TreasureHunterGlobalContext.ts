@@ -1,4 +1,4 @@
-import { assert, BoxCollider2D, instantiate, JsonAsset, Node, Prefab, RigidBody2D } from 'cc';
+import { Collider2D, instantiate, JsonAsset, Node, Prefab, RigidBody2D } from 'cc';
 import LocallyData from '../../Common/Tea/data/LocallyData';
 import { Autowired, Singleton } from '../../Common/Tea/Util/SingletonFactory';
 import TAssetManager from '../../Common/Tea/Util/TAssetManager';
@@ -261,9 +261,11 @@ export class TreasureHunterGlobalContext {
                 this._minerals = {};
                 assets.forEach(asset => {
                     const key = asset.name;
-                    this._minerals[key] = instantiate(asset as Prefab);
-                    this._minerals[key].getComponentInChildren(BoxCollider2D)?.destroy();
-                    this._minerals[key].getComponentInChildren(RigidBody2D)?.destroy();
+                    const cargo = instantiate(asset as Prefab);
+                    // 抓钩上展示的副本不参与场景碰撞。
+                    for (const collider of cargo.getComponentsInChildren(Collider2D)) collider.destroy();
+                    for (const body of cargo.getComponentsInChildren(RigidBody2D)) body.destroy();
+                    this._minerals[key] = cargo;
                 })
             })
         }
