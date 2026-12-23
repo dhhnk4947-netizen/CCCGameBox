@@ -291,7 +291,7 @@
       "__id__": 1
     },
     "_children": [],
-    "_active": false,
+    "_active": true,
     "_components": [
       {
         "__id__": 13
@@ -309,7 +309,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": -9.051,
-      "y": 20.917,
+      "y": 6.108,
       "z": 0
     },
     "_lrot": {

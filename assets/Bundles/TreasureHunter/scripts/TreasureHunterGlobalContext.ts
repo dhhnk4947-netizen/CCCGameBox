@@ -3,7 +3,9 @@ import LocallyData from '../../Common/Tea/data/LocallyData';
 import { Autowired, Singleton } from '../../Common/Tea/Util/SingletonFactory';
 import TAssetManager from '../../Common/Tea/Util/TAssetManager';
 
+const STRENGTH_ID = "20000";
 const BOMB_ID = "20002";
+type MineralReward = number | typeof STRENGTH_ID | typeof BOMB_ID;
 
 export interface TreasureHunterShopConfig {
     itemPool: [id: number, weight: number, minPrice: number, maxPrice: number][],
@@ -15,7 +17,7 @@ export interface TreasureHunterMineralItem {
     value: number,
     awaitTime?: number,
     checkCb?: (mineralItem: TreasureHunterMineralItem) => TreasureHunterMineralItem,
-    succCb?: (mineralItem: TreasureHunterMineralItem) => void,
+    succCb?: (mineralItem: TreasureHunterMineralItem) => MineralReward,
 }
 
 export interface TreasureHunterStorageData {
@@ -103,6 +105,15 @@ export class TreasureHunterGlobalContext {
         })
     }
 
+    getCurrentShopConfig(): TreasureHunterShopConfig | undefined {
+        const config = this.shopConfig[this.getLevelNumber()];
+        if (!config) return;
+        return {
+            ...config,
+            itemPool: config.itemPool.filter(([id]) => String(id) !== STRENGTH_ID),
+        };
+    }
+
     restoreProgress(saved: TreasureHunterStorageData) {
         this.progress = TreasureHunterGlobalContext.createProgress(saved);
     }
@@ -115,7 +126,7 @@ export class TreasureHunterGlobalContext {
         }
 
         this.addLevel();
-        const bombs = this.getPropsBykey(BOMB_ID);
+        const bombs = this.getBombCount();
         this.updateProps(bombs > 0 ? { [BOMB_ID]: bombs } : {});
         this.saveProgress();
     }
@@ -178,6 +189,21 @@ export class TreasureHunterGlobalContext {
 
     getPropsConfigByKey(key: string){
         return TreasureHunterGlobalContext.propsConfig[key];
+    }
+
+    getBombCount() {
+        return Math.max(0, this.getPropsBykey(BOMB_ID));
+    }
+
+    tryUseBomb() {
+        const count = this.getBombCount();
+        if (count < 1) return false;
+        this.updatePropsBykey(BOMB_ID, count - 1);
+        return true;
+    }
+
+    getPullMultiplier() {
+        return this.getPropsBykey(STRENGTH_ID) > 0 ? 4 : 1;
     }
 
     private _mineralConfig: { [key: string]: TreasureHunterMineralItem } = null;
@@ -259,13 +285,28 @@ export class TreasureHunterGlobalContext {
     }
 
     randomWeight(mineralItem: TreasureHunterMineralItem): TreasureHunterMineralItem {
-        const result = JSON.parse(JSON.stringify(mineralItem))
-        result.weight = Math.random() * 10;
-        return result;
+        return { ...mineralItem, weight: Math.random() * 10 };
     }
 
-    randomProps() {
+    randomProps(): MineralReward {
+        const roll = Math.random();
+        if (roll < 1 / 3) return STRENGTH_ID;
+        if (roll < 2 / 3) return BOMB_ID;
+        return 50 + Math.floor(Math.random() * (900 - 50 + 1));
+    }
 
+    collectMineral(item: TreasureHunterMineralItem): string | number {
+        const reward = item.succCb?.(item) ?? item.value;
+        if (reward === STRENGTH_ID) {
+            this.updatePropsBykey(STRENGTH_ID, 1);
+            return "I'm strong.";
+        }
+        if (reward === BOMB_ID) {
+            this.updatePropsBykey(BOMB_ID, this.getBombCount() + 1);
+            return "炸弹 +1";
+        }
+        this.addScore(reward);
+        return reward;
     }
 
     clearMineralConfig(){

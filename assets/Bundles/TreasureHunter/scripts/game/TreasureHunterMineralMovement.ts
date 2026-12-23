@@ -8,6 +8,16 @@ const mineralEvents: { [key: string]: (node: Node) => void } = {
 };
 
 export function startMineralMovement(node: Node) {
+    const collider = node.getChildByName("mineral")?.getComponent(Collider2D);
+    if (collider?.tag === 1 && !collider.enabled) {
+        // 关卡复用矿物节点，上一局的消失动画可能还没结束。
+        const vanish = node.getChildByName("vanish");
+        if (vanish) {
+            vanish.getComponent(sp.Skeleton)?.setCompleteListener(null);
+            vanish.active = false;
+        }
+        collider.enabled = true;
+    }
     mineralEvents[node.name]?.(node);
 }
 
@@ -59,6 +69,7 @@ function goblin(node: Node) {
     endPos.x = endPoint.position.x;
     startPoint.setPosition(startPos);
     endPoint.setPosition(endPos);
+    spine.setCompleteListener(null);
     spine.setAnimation(0, "move", true);
     let scale = new Vec3(
         startPoint.x > endPoint.x ? -Math.abs(spineNode.scale.x) : Math.abs(spineNode.scale.x),

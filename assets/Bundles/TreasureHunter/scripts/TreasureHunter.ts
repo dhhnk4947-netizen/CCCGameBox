@@ -76,11 +76,18 @@ export class TreasureHunter extends GameItem {
         this.hook = new TreasureHunterHookController(this, {
             resolveMineral: key => this.gameContext.getMsineralConfig(key),
             getCargo: key => this.gameContext.getMineral(key),
+            getPullMultiplier: () => this.gameContext.getPullMultiplier(),
+            tryUseBomb: () => {
+                if (!this.gameContext.tryUseBomb()) return false;
+                this.refreshBombCount();
+                return true;
+            },
             explode: node => this.barrelEvent(node),
             delivered: item => {
-                this.gameContext.addScore(item.value);
+                const reward = this.gameContext.collectMineral(item);
                 this.scoreLabel.string = String(this.gameContext.getScore());
-                this.showMineralLabel(item.value);
+                this.refreshBombCount();
+                this.showMineralLabel(reward);
             },
         });
 
@@ -99,8 +106,13 @@ export class TreasureHunter extends GameItem {
         this.gameContext.restoreProgress(config);
         this.levelLabel.string = `第${this.gameContext.getLevelNumber()}关`;
         this.scoreLabel.string = String(this.gameContext.getScore());
+        this.refreshBombCount();
         this.showScoreLabel.string = "";
         this.loadLevelConfig();
+    }
+
+    private refreshBombCount() {
+        this.bombLabel.string = `x${this.gameContext.getBombCount()}`;
     }
 
     onShow(): void {
@@ -163,6 +175,7 @@ export class TreasureHunter extends GameItem {
             this.hook.stop();
             const isWin = this.gameContext.getScore() >= this._levelItemConfig.target_score;
             this.gameContext.finishLevel(isWin);
+            this.refreshBombCount();
             TreasureHunterSettlementView.show(isWin);
             return;
         }

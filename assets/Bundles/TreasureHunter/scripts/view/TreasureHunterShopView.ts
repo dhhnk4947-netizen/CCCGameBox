@@ -34,7 +34,7 @@ export class TreasureHunterShopView extends FullView {
     private refreshProducts() {
         const context = this.getInst(TreasureHunterGlobalContext);
         this.refreshBalance();
-        const config = context.shopConfig[context.getLevelNumber()];
+        const config = context.getCurrentShopConfig();
         const count = this.drawWeighted(config?.countPool ?? [])?.[0] ?? 0;
         let pool = config?.itemPool ?? [];
         const products: ShopProduct[] = [];
@@ -108,7 +108,7 @@ export class TreasureHunterShopView extends FullView {
 
     private openMysteryBox(context: TreasureHunterGlobalContext): number | undefined {
         if (Math.random() < 0.4) return undefined;
-        const config = context.shopConfig[context.getLevelNumber()];
+        const config = context.getCurrentShopConfig();
         const rewards = config.itemPool.filter(([id]) => id !== MYSTERY_BOX_ID);
         return this.drawWeighted(rewards)?.[0];
     }
