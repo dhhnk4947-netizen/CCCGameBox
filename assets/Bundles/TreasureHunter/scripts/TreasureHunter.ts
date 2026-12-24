@@ -1,15 +1,17 @@
 import { startMineralMovement } from './game/TreasureHunterMineralMovement';
-import { _decorator, BoxCollider2D, Collider2D, Contact2DType, IPhysics2DContact, Label, Node, RigidBody2D, sp, tween, Tween, UIOpacity, UITransform, Vec3 } from 'cc';
+import { _decorator, BoxCollider2D, Collider2D, Contact2DType, IPhysics2DContact, instantiate, Label, Node, RigidBody2D, sp, tween, Tween, UIOpacity, UITransform, Vec3 } from 'cc';
 import GameItem from '../../Common/Tea/UI/GameItem';
 import { Path } from '../../Common/Tea/decorators/tea.decorators';
 import { GameMapper } from '../../Common/Tea/UI/GameMapper';
 import { SCREEN_TYPE } from '../../Common/Tea/UI/UIPage';
 import { Autowired } from '../../Common/Tea/Util/SingletonFactory';
 import { TreasureHunterHookController } from './game/TreasureHunterHookController';
-import { TreasureHunterGlobalContext, TreasureHunterLevelItem, TreasureHunterStorageData } from './TreasureHunterGlobalContext';
+import { TreasureHunterGlobalContext, TreasureHunterStorageData } from './TreasureHunterGlobalContext';
 import { TreasureHunterSettlementView } from './view/TreasureHunterSettlementView';
 import { TreasureHunterHomeView } from './view/TreasureHunterHomeView';
 const { ccclass, property } = _decorator;
+
+const LEVEL_TIMER = 60;
 
 @ccclass('TreasureHunter')
 @GameMapper('TreasureHunter', 'main', SCREEN_TYPE.LANDSCAPE)
@@ -57,14 +59,13 @@ export class TreasureHunter extends GameItem {
     @Autowired(TreasureHunterGlobalContext)
     gameContext: TreasureHunterGlobalContext = null;
 
+    private levelLoadId = 0;
     private hook: TreasureHunterHookController;
     private readonly barrelCleanups = new Set<() => void>();
 
     _time: number = 0;
-
     _isPlaying: boolean = false;
-
-    _levelItemConfig: TreasureHunterLevelItem = null;
+    _winScore: number = 0;
 
     get time() {
         return this._time;
@@ -98,7 +99,7 @@ export class TreasureHunter extends GameItem {
     }
 
     onInit(...params: any[]): void {
-        this.gameContext.initConfig();
+        this.gameContext.initMineralConfig();
         this.gameContext.initShopConfig();
         TreasureHunterHomeView.resetTo();
     }
@@ -121,7 +122,7 @@ export class TreasureHunter extends GameItem {
     }
 
     onHide(): void {
-        this.unschedule(this.loadLevelConfig);
+        this.levelLoadId++;
         this._isPlaying = false;
         this.hook.stop();
         this.clearBarrelEffects();
@@ -195,7 +196,7 @@ export class TreasureHunter extends GameItem {
         this.time = 0;
         this.hook.stop();
         this.clearBarrelEffects();
-        const isWin = this.gameContext.getScore() >= this._levelItemConfig.target_score;
+        const isWin = this.gameContext.getScore() >= this._winScore;
         this.gameContext.finishLevel(isWin);
         this.refreshBombCount();
         TreasureHunterSettlementView.show(isWin);
@@ -211,19 +212,25 @@ export class TreasureHunter extends GameItem {
         this.gameContext.initStoneBonuses(levelNode);
     }
     
-    loadLevelConfig() {
-        this.unschedule(this.loadLevelConfig);
+    private loadLevelConfig() {
+        const loadId = ++this.levelLoadId;
+        this._isPlaying = false;
         this.hook.reset();
-        this._isPlaying = true;
-        const levelConfig = this.gameContext.getLevelConfig(this.gameContext.getLevelNumber());
-        this.time = levelConfig.time;
-        this.targetScoreLabel.string = `${levelConfig.target_score}`;
-        const x = ~~(Math.random() * levelConfig.configs.length);
-        const levelNode = this.gameContext.getLevel(levelConfig.configs[x])
-        this.levelBase.removeAllChildren();
-        this.levelBase.addChild(levelNode);
-        this._levelItemConfig = levelConfig;
-        this.initLevel(levelNode);
+        this.levelBase.destroyAllChildren();
+        this.time = LEVEL_TIMER;
+        this._winScore = this.gameContext.getWinScore(this.gameContext.getLevelNumber());
+        this.targetScoreLabel.string = `${this._winScore}`;
+        this.gameContext.loadLevelPrefab(prefab => {
+            if (loadId !== this.levelLoadId || !this.isValid) return;
+            if (!prefab) {
+                TreasureHunterHomeView.resetTo();
+                return;
+            }
+            const levelNode = instantiate(prefab);
+            this.levelBase.addChild(levelNode);
+            this.initLevel(levelNode);
+            this._isPlaying = true;
+        });
     }
 
     showMineralLabel(val: string | number) {

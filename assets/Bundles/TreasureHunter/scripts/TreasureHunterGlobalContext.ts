@@ -40,12 +40,6 @@ export interface TreasureHunterStorageData {
     props: { [key: string]: number }
 }
 
-export interface TreasureHunterLevelItem {
-    configs: string[],
-    target_score: number,
-    time: number
-}
-
 @Singleton()
 export class TreasureHunterGlobalContext {
     static readonly EventMsg = { RESTART_GAME: "TREASURE_HUNTER_INIT" } as const;
@@ -70,11 +64,8 @@ export class TreasureHunterGlobalContext {
         "TH10017": { weight: 1.5, value: 2, isCreature: true }, // 蝙蝠
     };
 
-
-    static readonly levels: TreasureHunterLevelItem[] = [
-        { configs: ["300001_1", "300001_2", "300001_3"], target_score: 650, time: 60 },
-        // { configs: ["300001_3"], target_score: 650, time: 60 },
-    ];
+    // 仅限制预制体目录编号，实际关卡和目标分数继续递增。
+    static readonly MAX_PREFAB_LEVEL = 8;
 
     static readonly DataKey = "TreasureHunterData";
 
@@ -119,7 +110,7 @@ export class TreasureHunterGlobalContext {
     }
 
     // 临时测试开关，设为 false 恢复按关卡生成商品。
-    private readonly useTestShop = true;
+    private readonly useTestShop = false;
 
     private getTestShopConfig(): TreasureHunterShopConfig {
         const ids = Object.keys(TreasureHunterGlobalContext.propsConfig);
@@ -260,29 +251,20 @@ export class TreasureHunterGlobalContext {
     }
 
     private _mineralConfig: { [key: string]: TreasureHunterMineralItem } = null;
-    private _levelConfig: TreasureHunterLevelItem[] = null;
-    private _levels: { [key: string]: Node } = null;
     private _minerals: { [key: string]: Node } = null;
 
-    initConfig() {
-        this.initMineralConfig();
-        this.initLevels();
-    }
-
-    initLevels() {
-        if (this._levels == null) {
-            TAssetManager.loadDir("prefabs/level", "TreasureHunter", (err, assets) => {
-                if (err) {
-                    return;
-                }
-                this._levels = {};
-                assets.forEach(asset => {
-                    const key = asset.name;
-                    this._levels[key] = instantiate(asset as Prefab);
-                })
-            })
-        }
-        this._levelConfig = JSON.parse(JSON.stringify(TreasureHunterGlobalContext.levels));
+    loadLevelPrefab(onLoaded: (prefab: Prefab | null) => void) {
+        const level = Math.min(this.getLevelNumber(), TreasureHunterGlobalContext.MAX_PREFAB_LEVEL);
+        const path = `prefabs/level/level${level}`;
+        TAssetManager.loadDir(path, "TreasureHunter", Prefab, (err, assets) => {
+            if (err || !assets?.length) {
+                ERROR(err ?? new Error(`关卡目录中没有预制体：${path}`));
+                onLoaded(null);
+                return;
+            }
+            const index = Math.floor(Math.random() * assets.length);
+            onLoaded(assets[index] as Prefab);
+        });
     }
 
     initMineralConfig() {
@@ -346,15 +328,11 @@ export class TreasureHunterGlobalContext {
         return node && this.bonusStones.has(node) ? { ...config, value: config.value * 100 } : config;
     }
 
-    getLevel(key: string) {
-        return this._levels[key] || null;
-    }
-
-    getLevelConfig(level: number) {
-        if (!this._levelConfig?.length) {
-            return null;
+    getWinScore(level: number) {
+        if (level < 10) {
+            return 135 * level * level + 140 * level + 375;
         }
-        return this._levelConfig[Math.min(level, this._levelConfig.length) - 1];
+        return 12570 + 2705 * (level - 9);
     }
 
     randomWeight(mineralItem: TreasureHunterMineralItem): TreasureHunterMineralItem {
@@ -389,7 +367,5 @@ export class TreasureHunterGlobalContext {
         this.bonusStones.clear();
         this._mineralConfig = null;
         this._minerals = null;
-        this._levelConfig = null;
-        this._levels = null;
     }
 }
