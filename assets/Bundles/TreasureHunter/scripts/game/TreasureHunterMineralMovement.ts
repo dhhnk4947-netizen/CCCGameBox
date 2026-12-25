@@ -74,18 +74,26 @@ const goblinSpeed = 80;
 function goblin(node: Node) {
     let attacking = false;
     let onBeginContact = (selfCollider: Collider2D, otherCollider: Collider2D, contact: IPhysics2DContact | null) => {
+        // 双方都会收到碰撞回调，忽略本帧已经处理过的地精。
+        if (!selfCollider.enabled || !node.activeInHierarchy) return;
         if (otherCollider.tag == 0) {
             selfCollider.enabled = false;
             return
         }
         if (otherCollider.tag == 1 && !attacking && otherCollider.enabled && otherCollider.node.activeInHierarchy) {
-            attacking = true;
             selfCollider.enabled = false;
             otherCollider.enabled = false;
-            TweenSystem.instance.ActionManager.pauseTarget(selfCollider.node);
-            const selfSpine = selfCollider.node.getComponent(sp.Skeleton);
             Tween.stopAllByTarget(otherCollider.node);
             const target = otherCollider.node.parent;
+            if (target.name === "TH10016") {
+                Tween.stopAllByTarget(selfCollider.node);
+                node.active = false;
+                target.active = false;
+                return;
+            }
+            attacking = true;
+            TweenSystem.instance.ActionManager.pauseTarget(selfCollider.node);
+            const selfSpine = selfCollider.node.getComponent(sp.Skeleton);
             const vanish = target.getChildByName("vanish")?.getComponent(sp.Skeleton);
             const finishAttack = () => {
                 target.active = false;
