@@ -70,59 +70,65 @@ export function startMineralMovement(node: Node, frozen = false) {
     move(node);
 }
 
+function playGoblinAttack(attacker: sp.Skeleton, victim: Node, onComplete: () => void) {
+    const vanish = victim.parent.getChildByName("vanish")?.getComponent(sp.Skeleton);
+    attacker.setAnimation(0, "attack", false);
+    attacker.setCompleteListener(() => {
+        attacker.setCompleteListener(null);
+        if (!vanish) {
+            onComplete();
+            return;
+        }
+        vanish.node.setPosition(victim.position);
+        vanish.node.active = true;
+        vanish.setAnimation(0, "center_collapse", false);
+        vanish.setCompleteListener(() => {
+            vanish.setCompleteListener(null);
+            vanish.node.active = false;
+            onComplete();
+        });
+    });
+}
+
 const goblinSpeed = 80;
 function goblin(node: Node) {
-    let attacking = false;
-    let onBeginContact = (selfCollider: Collider2D, otherCollider: Collider2D, contact: IPhysics2DContact | null) => {
-        // 双方都会收到碰撞回调，忽略本帧已经处理过的地精。
-        if (!selfCollider.enabled || !node.activeInHierarchy) return;
-        if (otherCollider.tag == 0) {
-            selfCollider.enabled = false;
-            return
-        }
-        if (otherCollider.tag == 1 && !attacking && otherCollider.enabled && otherCollider.node.activeInHierarchy) {
-            selfCollider.enabled = false;
-            otherCollider.enabled = false;
-            Tween.stopAllByTarget(otherCollider.node);
-            const target = otherCollider.node.parent;
-            if (target.name === "TH10016") {
-                Tween.stopAllByTarget(selfCollider.node);
-                node.active = false;
-                target.active = false;
-                return;
-            }
-            attacking = true;
-            TweenSystem.instance.ActionManager.pauseTarget(selfCollider.node);
-            const selfSpine = selfCollider.node.getComponent(sp.Skeleton);
-            const vanish = target.getChildByName("vanish")?.getComponent(sp.Skeleton);
-            const finishAttack = () => {
-                target.active = false;
-                attacking = false;
-                selfSpine.setAnimation(0, "move", true);
-                TweenSystem.instance.ActionManager.resumeTarget(selfCollider.node);
-                selfCollider.enabled = true;
-            };
-            selfSpine.setAnimation(0, "attack", false);
-            selfSpine.setCompleteListener(() => {
-                selfSpine.setCompleteListener(null);
-                if (!vanish) {
-                    finishAttack();
-                    return;
-                }
-                vanish.node.setPosition(otherCollider.node.position);
-                vanish.node.active = true;
-                vanish.setAnimation(0, "center_collapse", false);
-                vanish.setCompleteListener(() => {
-                    vanish.setCompleteListener(null);
-                    vanish.node.active = false;
-                    finishAttack();
-                });
-            });
-            return
-        }
-    }
     const spineNode = node.getChildByName("mineral");
     const spine = spineNode.getComponent(sp.Skeleton);
+    const onBeginContact = (selfCollider: Collider2D, otherCollider: Collider2D, contact: IPhysics2DContact | null) => {
+        // 双方都会收到碰撞回调，忽略本帧已经处理过的地精。
+        if (!selfCollider.enabled || !node.activeInHierarchy) return;
+        if (otherCollider.tag === 0) {
+            selfCollider.enabled = false;
+            return;
+        }
+        if (otherCollider.tag !== 1 || !otherCollider.enabled || !otherCollider.node.activeInHierarchy) return;
+
+        selfCollider.enabled = false;
+        otherCollider.enabled = false;
+        Tween.stopAllByTarget(otherCollider.node);
+        const target = otherCollider.node.parent;
+        const otherGoblin = target.name === "TH10016" && otherCollider.node.getComponent(sp.Skeleton);
+        if (otherGoblin) {
+            Tween.stopAllByTarget(spineNode);
+            // 双方同时攻击，等两边的破坏特效都结束后再一起隐藏。
+            let remaining = 2;
+            const finishDuel = () => {
+                if (--remaining > 0) return;
+                node.active = false;
+                target.active = false;
+            };
+            playGoblinAttack(spine, otherCollider.node, finishDuel);
+            playGoblinAttack(otherGoblin, spineNode, finishDuel);
+            return;
+        }
+        TweenSystem.instance.ActionManager.pauseTarget(spineNode);
+        playGoblinAttack(spine, otherCollider.node, () => {
+            target.active = false;
+            spine.setAnimation(0, "move", true);
+            TweenSystem.instance.ActionManager.resumeTarget(spineNode);
+            selfCollider.enabled = true;
+        });
+    };
     const start = node.getChildByName("startPoint").position;
     const end = node.getChildByName("endPoint").position;
     const direction = start.x > end.x ? -1 : 1;
