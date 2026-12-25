@@ -1,0 +1,11 @@
+{
+    "version": "1.0.0",
+    "bundles": {
+        "Common": "1240cbbe4a52422361e19e2398d6c819",
+        "Hall": "999a121182d1f50155d3876a51d768ca",
+        "InsectXiaoxiaole": "1893b6d52aefb4086160dba09c12778d",
+        "JapenStudent": "7a92548745d28ac35e563633440cc60c",
+        "T2048": "29342448c40d53cbc5ce6fb06f5945d3",
+        "TreasureHunter": "e8ebcbefd331c712bdc32fa82559ea99"
+    }
+}
