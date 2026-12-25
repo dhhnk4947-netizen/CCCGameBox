@@ -131,7 +131,7 @@ export class TreasureHunter extends GameItem {
     }
 
     onBeginContact(selfCollider: Collider2D, otherCollider: Collider2D, contact: IPhysics2DContact | null) {
-        if (this._isPlaying) this.hook.contact(otherCollider);
+        if (this._isPlaying && otherCollider.node.activeInHierarchy) this.hook.contact(otherCollider);
     }
 
     onTouchBoundary(e) {
@@ -139,8 +139,14 @@ export class TreasureHunter extends GameItem {
     }
 
     onBarrelBeginContact(selfCollider: Collider2D, otherCollider: Collider2D, contact: IPhysics2DContact | null) {
-        if (this._isPlaying && otherCollider.tag === 1) {
-            otherCollider.node.parent.active = false;
+        const target = otherCollider.node;
+        if (!this._isPlaying || !target.activeInHierarchy) return;
+        if (otherCollider.tag === 3) {
+            // 先隐藏桶身，避免同一帧被多个爆炸范围重复引爆。
+            target.active = false;
+            this.barrelEvent(target.parent.getChildByName('spine'));
+        } else if (otherCollider.tag === 1) {
+            target.parent.active = false;
         }
     }
 
