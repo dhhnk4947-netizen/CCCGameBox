@@ -66,7 +66,7 @@ export class TreasureHunterGlobalContext {
 
     // 常规关卡结束后循环使用 loopLevel 下的目录，实际关卡和目标分数继续递增。
     static readonly MAX_PREFAB_LEVEL = 10;
-    static readonly LOOP_PREFAB_LEVEL_COUNT = 5;
+    static readonly LOOP_PREFAB_LEVEL_COUNT = 10;
 
     static readonly DataKey = "TreasureHunterData";
 
