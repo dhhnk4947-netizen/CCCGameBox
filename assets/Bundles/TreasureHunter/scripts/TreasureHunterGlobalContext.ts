@@ -349,10 +349,13 @@ export class TreasureHunterGlobalContext {
 
     randomProps(): MineralReward {
         const hasClover = this.getPropsBykey(TreasureHunterPropId.Clover) > 0;
-        const propChance = hasClover ? 0.8 : 2 / 3;
+        const hasStrength = this.getPropsBykey(TreasureHunterPropId.Strength) > 0;
+        // 本关已有大力时，重复抽取概率降至原来的四分之一，差额全部转为积分。
+        const bombChance = hasClover ? 0.24 : 0.20;
+        const strengthChance = hasStrength ? bombChance / 4 : bombChance;
         const roll = Math.random();
-        if (roll < propChance / 2) return TreasureHunterPropId.Strength;
-        if (roll < propChance) return TreasureHunterPropId.Bomb;
+        if (roll < strengthChance) return TreasureHunterPropId.Strength;
+        if (roll < strengthChance + bombChance) return TreasureHunterPropId.Bomb;
         const minScore = hasClover ? 200 : 50;
         return minScore + Math.floor(Math.random() * (900 - minScore + 1));
     }
