@@ -64,8 +64,9 @@ export class TreasureHunterGlobalContext {
         "TH10017": { weight: 1.5, value: 2, isCreature: true }, // 蝙蝠
     };
 
-    // 仅限制预制体目录编号，实际关卡和目标分数继续递增。
+    // 常规关卡结束后循环使用 loopLevel 下的目录，实际关卡和目标分数继续递增。
     static readonly MAX_PREFAB_LEVEL = 10;
+    static readonly LOOP_PREFAB_LEVEL_COUNT = 5;
 
     static readonly DataKey = "TreasureHunterData";
 
@@ -258,8 +259,11 @@ export class TreasureHunterGlobalContext {
     private _minerals: { [key: string]: Node } = null;
 
     loadLevelPrefab(onLoaded: (prefab: Prefab | null) => void) {
-        const level = Math.min(this.getLevelNumber(), TreasureHunterGlobalContext.MAX_PREFAB_LEVEL);
-        const path = `prefabs/level/level${level}`;
+        const level = this.getLevelNumber();
+        const { MAX_PREFAB_LEVEL, LOOP_PREFAB_LEVEL_COUNT } = TreasureHunterGlobalContext;
+        const path = level <= MAX_PREFAB_LEVEL
+            ? `prefabs/level/level${level}`
+            : `prefabs/loopLevel/level${(level - MAX_PREFAB_LEVEL - 1) % LOOP_PREFAB_LEVEL_COUNT + 1}`;
         TAssetManager.loadDir(path, "TreasureHunter", Prefab, (err, assets) => {
             if (err || !assets?.length) {
                 ERROR(err ?? new Error(`关卡目录中没有预制体：${path}`));
