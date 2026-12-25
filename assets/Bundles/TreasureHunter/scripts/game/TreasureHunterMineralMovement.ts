@@ -1,4 +1,4 @@
-import { Collider2D, Contact2DType, IPhysics2DContact, Node, sp, tween, Tween, TweenSystem, UITransform, Vec3, view } from 'cc';
+import { Collider2D, Contact2DType, IPhysics2DContact, Node, sp, tween, Tween, TweenSystem, Vec3 } from 'cc';
 
 const mineralEvents: { [key: string]: (node: Node) => void } = {
     "TH10014": snail,
@@ -7,8 +7,8 @@ const mineralEvents: { [key: string]: (node: Node) => void } = {
     "TH10017": bat,
 };
 
-// 冰块和生物是同级节点，首次移动前记下预制体中的相对位置。
-const iceOffsets = new WeakMap<Node, Vec3>();
+// 复用生物时，冷冻点的坐标不能改变原移动路径和冰块偏移。
+const creatureDefaults = new WeakMap<Node, { position: Vec3; iceOffset: Vec3 }>();
 
 export function startMineralMovement(node: Node, frozen = false) {
     const mineral = node.getChildByName("mineral");
@@ -30,40 +30,43 @@ export function startMineralMovement(node: Node, frozen = false) {
     const move = mineralEvents[node.name];
     if (!move) return;
 
-    let iceOffset = iceOffsets.get(ice);
-    if (!iceOffset) {
-        iceOffset = ice.position.clone().subtract(mineral.position);
-        iceOffsets.set(ice, iceOffset);
+    let defaults = creatureDefaults.get(mineral);
+    if (!defaults) {
+        defaults = {
+            position: mineral.position.clone(),
+            iceOffset: ice.position.clone().subtract(mineral.position),
+        };
+        creatureDefaults.set(mineral, defaults);
     }
     Tween.stopAllByTarget(mineral);
     const spine = mineral.getComponent(sp.Skeleton);
-    const startPoint = node.getChildByName("startPoint");
     if (node.name === "TH10016") {
         spine.setCompleteListener(null);
         mineral.getComponent(Collider2D).off(Contact2DType.BEGIN_CONTACT);
-        if (frozen) mineral.setPosition(startPoint.position);
-    } else {
-        // 蝙蝠沿纵轴往返，蜗牛沿横轴往返。
-        const endPoint = node.getChildByName("endPoint");
-        const axis = node.name === "TH10017" ? "y" : "x";
-        const startPos = (axis === "y" ? node : mineral).position.clone();
-        const endPos = startPos.clone();
-        startPos[axis] = startPoint.position[axis];
-        endPos[axis] = endPoint.position[axis];
-        startPoint.setPosition(startPos);
-        endPoint.setPosition(endPos);
-        mineral.setPosition(startPos);
     }
 
     spine.paused = frozen;
     if (frozen) {
+        const point = node.getChildByName("point");
         spine.clearTracks();
+        mineral.setPosition(point.position);
         mineral.setScale(Math.abs(mineral.scale.x), mineral.scale.y, mineral.scale.z);
-        ice.setPosition(mineral.position.clone().add(iceOffset));
+        ice.setPosition(point.position.clone().add(defaults.iceOffset));
         ice.active = true;
         return;
     }
     ice.active = false;
+
+    // 只有蜗牛和地精需要固定高度，蝙蝠直接使用两个端点的局部坐标。
+    const startPoint = node.getChildByName("startPoint");
+    if (move === snail || move === goblin) {
+        const endPoint = node.getChildByName("endPoint");
+        const { y, z } = defaults.position;
+        startPoint.setPosition(startPoint.position.x, y, z);
+        endPoint.setPosition(endPoint.position.x, y, z);
+    }
+    mineral.setPosition(startPoint.position);
+
     move(node);
 }
 
@@ -112,24 +115,10 @@ function goblin(node: Node) {
     }
     const spineNode = node.getChildByName("mineral");
     const spine = spineNode.getComponent(sp.Skeleton);
-    // startPoint 定位移动高度，endPoint 只通过缩放方向控制从哪一侧入场。
-    const direction = node.getChildByName("endPoint").scale.x < 0 ? -1 : 1;
-    const edge = node.getChildByName("startPoint").worldPosition.clone();
-    edge.x = view.getVisibleOrigin().x;
-    const left = node.inverseTransformPoint(new Vec3(), edge);
-    edge.x += view.getVisibleSize().width;
-    const right = node.inverseTransformPoint(new Vec3(), edge);
-    const start = direction > 0 ? left : right;
-    const end = direction > 0 ? right : left;
-
-    // 按地精的锚点和实际宽度留出距离，保证完整进出屏幕。
-    const transform = spineNode.getComponent(UITransform);
-    const scaleX = Math.abs(spineNode.scale.x);
-    const width = transform.width * scaleX;
-    start.x -= direction * width * (1 - transform.anchorX);
-    end.x += direction * width * transform.anchorX;
-    spineNode.setPosition(start);
-    spineNode.setScale(direction * scaleX, spineNode.scale.y, spineNode.scale.z);
+    const start = node.getChildByName("startPoint").position;
+    const end = node.getChildByName("endPoint").position;
+    const direction = start.x > end.x ? -1 : 1;
+    spineNode.setScale(direction * Math.abs(spineNode.scale.x), spineNode.scale.y, spineNode.scale.z);
     spine.setAnimation(0, "move", true);
     const spineCollider = spineNode.getComponent(Collider2D);
     spineCollider.on(Contact2DType.BEGIN_CONTACT, onBeginContact, this);
@@ -137,7 +126,7 @@ function goblin(node: Node) {
     tween(spineNode)
         .to(duration, { position: end })
         .call(() => {
-            Tween.stopAllByTarget(spineNode);
+            spineCollider.off(Contact2DType.BEGIN_CONTACT, onBeginContact, this);
             node.active = false;
         })
         .start();
@@ -175,16 +164,14 @@ const batSpeed = 100;
 const batSwayAmplitude = 20;
 
 function bat(node: Node) {
-    const startPoint = node.getChildByName("startPoint");
-    const endPoint = node.getChildByName("endPoint");
-    const startPos = startPoint.position;
-    const endPos = endPoint.position;
+    let from = node.getChildByName("startPoint").position;
+    let to = node.getChildByName("endPoint").position;
 
     const spineNode = node.getChildByName("mineral");
     const spine = spineNode.getComponent(sp.Skeleton);
     spine.setAnimation(0, "flap", true);
 
-    const distance = Vec3.distance(startPoint.position, endPoint.position);
+    const distance = Vec3.distance(from, to);
     if (distance === 0) {
         return;
     }
@@ -192,12 +179,16 @@ function bat(node: Node) {
     const position = new Vec3();
     const amplitude = Math.min(batSwayAmplitude, distance / 4);
     tween(spineNode)
-        .to(2 * distance / batSpeed, {}, {
+        .to(distance / batSpeed, {}, {
             onUpdate: (target: Node, ratio: number) => {
-                // 一个周期内进度从 0 升至 1 再降回 0，横向摆动完成两个周期。
-                const progress = 1 - Math.abs(2 * ratio - 1);
-                Vec3.lerp(position, startPos, endPos, progress);
-                position.x += amplitude * Math.sin(4 * Math.PI * ratio);
+                // 每段结束时精确落在端点，再交换方向，避免跨帧跳过折返点。
+                if (ratio === 1) {
+                    target.setPosition(to);
+                    [from, to] = [to, from];
+                    return;
+                }
+                Vec3.lerp(position, from, to, ratio);
+                position.x += amplitude * Math.sin(2 * Math.PI * ratio);
                 target.setPosition(position);
             },
         })

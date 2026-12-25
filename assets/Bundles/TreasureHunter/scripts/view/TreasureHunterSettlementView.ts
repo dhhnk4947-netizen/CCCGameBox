@@ -65,7 +65,7 @@ export class TreasureHunterSettlementView extends PopView {
     }
 
     onClickRetryBtn(e) {
-        this.trigger(TreasureHunterGlobalContext.EventMsg.RESTART_GAME, TreasureHunterGlobalContext.createProgress());
+        this.trigger(TreasureHunterGlobalContext.EventMsg.RESTART_GAME);
         this.hide();
     }
 

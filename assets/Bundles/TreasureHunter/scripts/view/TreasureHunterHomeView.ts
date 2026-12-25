@@ -36,11 +36,8 @@ export class TreasureHunterHomeView extends FullView {
     }
 
     onClickNewBtn(e) {
-        const config = TreasureHunterGlobalContext.createProgress({
-            maxLevel: this._config?.maxLevel,
-            maxScore: this._config?.maxScore,
-        });
-        this.trigger(TreasureHunterGlobalContext.EventMsg.RESTART_GAME, config);
+        this._config = null;
+        this.trigger(TreasureHunterGlobalContext.EventMsg.RESTART_GAME);
         this.hide();
     }
 

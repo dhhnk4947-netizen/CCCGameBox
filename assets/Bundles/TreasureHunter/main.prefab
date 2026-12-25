@@ -336,7 +336,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 1624,
-      "height": 750
+      "height": 749.9999999999999
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -540,7 +540,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": -348.698,
-      "y": 319,
+      "y": 318.99999999999994,
       "z": 0
     },
     "_lrot": {
@@ -1131,7 +1131,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": -631.184,
-      "y": 319,
+      "y": 318.99999999999994,
       "z": 0
     },
     "_lrot": {
@@ -1722,7 +1722,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": 423.885,
-      "y": 323,
+      "y": 322.99999999999994,
       "z": 0
     },
     "_lrot": {
@@ -2283,7 +2283,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": -741.738,
-      "y": 259.286,
+      "y": 259.28599999999994,
       "z": 0
     },
     "_lrot": {
@@ -2469,7 +2469,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 1624,
-      "height": 750
+      "height": 749.9999999999999
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -4089,7 +4089,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 50,
-      "height": 750
+      "height": 749.9999999999999
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -4290,7 +4290,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 50,
-      "height": 750
+      "height": 749.9999999999999
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -4450,7 +4450,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": 0,
-      "y": -376.204,
+      "y": -376.20399999999995,
       "z": 0
     },
     "_lrot": {
@@ -4636,7 +4636,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 1624,
-      "height": 750
+      "height": 749.9999999999999
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -4713,7 +4713,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 1624,
-      "height": 750
+      "height": 749.9999999999999
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",
@@ -4809,7 +4809,7 @@
     "_lpos": {
       "__type__": "cc.Vec3",
       "x": 654.5,
-      "y": 325.5,
+      "y": 325.49999999999994,
       "z": 0
     },
     "_lrot": {
@@ -5278,7 +5278,7 @@
     "_contentSize": {
       "__type__": "cc.Size",
       "width": 1624,
-      "height": 750
+      "height": 749.9999999999999
     },
     "_anchorPoint": {
       "__type__": "cc.Vec2",

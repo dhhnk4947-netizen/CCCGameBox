@@ -104,8 +104,13 @@ export class TreasureHunter extends GameItem {
         TreasureHunterHomeView.resetTo();
     }
 
-    initGame(config: TreasureHunterStorageData){
-        this.gameContext.restoreProgress(config);
+    initGame(config?: TreasureHunterStorageData) {
+        // 继续游戏和商店下一关会传入存档，首页新游戏和失败重试从头开始。
+        if (config) {
+            this.gameContext.restoreProgress(config);
+        } else {
+            this.gameContext.resetProgress();
+        }
         this.levelLabel.string = `第${this.gameContext.getLevelNumber()}关`;
         this.scoreLabel.string = String(this.gameContext.getScore());
         this.refreshBombCount();

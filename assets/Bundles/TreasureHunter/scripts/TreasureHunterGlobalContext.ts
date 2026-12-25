@@ -65,7 +65,7 @@ export class TreasureHunterGlobalContext {
     };
 
     // 仅限制预制体目录编号，实际关卡和目标分数继续递增。
-    static readonly MAX_PREFAB_LEVEL = 8;
+    static readonly MAX_PREFAB_LEVEL = 10;
 
     static readonly DataKey = "TreasureHunterData";
 
@@ -134,11 +134,15 @@ export class TreasureHunterGlobalContext {
         this.progress = TreasureHunterGlobalContext.createProgress(saved);
     }
 
+    resetProgress() {
+        this.storage.remove(TreasureHunterGlobalContext.DataKey);
+        this.progress = TreasureHunterGlobalContext.createProgress();
+    }
+
     finishLevel(isWin: boolean) {
         this.bonusStones.clear();
         if (!isWin) {
-            this.storage.remove(TreasureHunterGlobalContext.DataKey);
-            this.progress = TreasureHunterGlobalContext.createProgress();
+            this.resetProgress();
             return;
         }
 
