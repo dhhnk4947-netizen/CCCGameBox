@@ -121,9 +121,18 @@ export class TreasureHunterGlobalContext {
         };
     }
 
+    // 商店与预制体共用同一轮关卡编号，实际进度不回退。
+    private getLevelConfigNumber() {
+        const level = this.getLevelNumber();
+        const { MAX_PREFAB_LEVEL, LOOP_PREFAB_LEVEL_COUNT } = TreasureHunterGlobalContext;
+        if (level <= MAX_PREFAB_LEVEL) return level;
+        const firstLoopLevel = MAX_PREFAB_LEVEL + 1;
+        return firstLoopLevel + (level - firstLoopLevel) % LOOP_PREFAB_LEVEL_COUNT;
+    }
+
     getCurrentShopConfig(): TreasureHunterShopConfig | undefined {
         if (this.useTestShop) return this.getTestShopConfig();
-        const config = this.shopConfig[this.getLevelNumber()];
+        const config = this.shopConfig[this.getLevelConfigNumber()];
         if (!config) return;
         return {
             ...config,
@@ -259,11 +268,11 @@ export class TreasureHunterGlobalContext {
     private _minerals: { [key: string]: Node } = null;
 
     loadLevelPrefab(onLoaded: (prefab: Prefab | null) => void) {
-        const level = this.getLevelNumber();
-        const { MAX_PREFAB_LEVEL, LOOP_PREFAB_LEVEL_COUNT } = TreasureHunterGlobalContext;
+        const level = this.getLevelConfigNumber();
+        const { MAX_PREFAB_LEVEL } = TreasureHunterGlobalContext;
         const path = level <= MAX_PREFAB_LEVEL
             ? `prefabs/level/level${level}`
-            : `prefabs/loopLevel/level${(level - MAX_PREFAB_LEVEL - 1) % LOOP_PREFAB_LEVEL_COUNT + 1}`;
+            : `prefabs/loopLevel/level${level - MAX_PREFAB_LEVEL}`;
         TAssetManager.loadDir(path, "TreasureHunter", Prefab, (err, assets) => {
             if (err || !assets?.length) {
                 ERROR(err ?? new Error(`关卡目录中没有预制体：${path}`));

@@ -1,5 +1,5 @@
 import { startMineralMovement } from './game/TreasureHunterMineralMovement';
-import { _decorator, BoxCollider2D, Collider2D, Contact2DType, IPhysics2DContact, instantiate, Label, Node, RigidBody2D, sp, tween, Tween, UIOpacity, UITransform, Vec3 } from 'cc';
+import { _decorator, BoxCollider2D, Collider2D, Contact2DType, EventKeyboard, input, Input, IPhysics2DContact, instantiate, KeyCode, Label, Node, RigidBody2D, sp, sys, tween, Tween, UIOpacity, UITransform, Vec3 } from 'cc';
 import GameItem from '../../Common/Tea/UI/GameItem';
 import { Path } from '../../Common/Tea/decorators/tea.decorators';
 import { GameMapper } from '../../Common/Tea/UI/GameMapper';
@@ -124,9 +124,11 @@ export class TreasureHunter extends GameItem {
 
     onShow(): void {
         this.on(TreasureHunterGlobalContext.EventMsg.RESTART_GAME, this.initGame, this);
+        if (sys.isBrowser) input.on(Input.EventType.KEY_DOWN, this.onKeyDown, this);
     }
 
     onHide(): void {
+        if (sys.isBrowser) input.off(Input.EventType.KEY_DOWN, this.onKeyDown, this);
         this.levelLoadId++;
         this._isPlaying = false;
         this.hook.stop();
@@ -141,6 +143,15 @@ export class TreasureHunter extends GameItem {
 
     onTouchBoundary(e) {
         if (this._isPlaying) this.hook.touch();
+    }
+
+    private onKeyDown(event: EventKeyboard) {
+        if (!this._isPlaying) return;
+        if (event.keyCode === KeyCode.ARROW_DOWN || event.keyCode === KeyCode.KEY_S) {
+            this.hook.launch();
+        } else if (event.keyCode === KeyCode.ARROW_UP || event.keyCode === KeyCode.KEY_W) {
+            this.hook.useBomb();
+        }
     }
 
     onBarrelBeginContact(selfCollider: Collider2D, otherCollider: Collider2D, contact: IPhysics2DContact | null) {

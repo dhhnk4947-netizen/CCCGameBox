@@ -93,19 +93,28 @@ export class TreasureHunterHookController {
     }
 
     touch() {
-        if (this.state === HookState.Swinging) {
-            Tween.stopAllByTarget(this.rope);
-            this.state = HookState.Extending;
-            this.clawSkeleton.setAnimation(0, 'open', false);
-            this.clawCollider.enabled = true;
-        } else if (this.item && (this.state === HookState.Waiting || this.state === HookState.Retracting)) {
-            const now = Date.now();
-            if (this.lastTap && now - this.lastTap <= 300) {
-                this.discardCargo();
-            } else {
-                this.lastTap = now;
-            }
+        if (!this.canUseBomb) {
+            this.launch();
+            return;
         }
+        const now = Date.now();
+        if (this.lastTap && now - this.lastTap <= 300) {
+            this.useBomb();
+        } else {
+            this.lastTap = now;
+        }
+    }
+
+    launch() {
+        if (this.state !== HookState.Swinging) return;
+        Tween.stopAllByTarget(this.rope);
+        this.state = HookState.Extending;
+        this.clawSkeleton.setAnimation(0, 'open', false);
+        this.clawCollider.enabled = true;
+    }
+
+    private get canUseBomb() {
+        return !!this.item && (this.state === HookState.Waiting || this.state === HookState.Retracting);
     }
 
     contact(other: Collider2D) {
@@ -170,8 +179,8 @@ export class TreasureHunterHookController {
         if (cargo) this.mineralBase.addChild(cargo);
     }
 
-    private discardCargo() {
-        if (!this.actions.tryUseBomb()) return;
+    useBomb() {
+        if (!this.canUseBomb || !this.actions.tryUseBomb()) return;
         if (this.state === HookState.Waiting) this.attachCargo();
         this.state = HookState.Discarding;
         this.lastTap = 0;
