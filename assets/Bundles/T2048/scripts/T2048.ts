@@ -35,7 +35,6 @@ export class T2048 extends GameItem {
     gameBoxData: number[] = [];
     gameBoxSprites: Sprite[] = [];
     spriteFrames: SpriteFrame[] = [];
-    lastData: number[] = null;
 
     get currRecord(): number {
         return this._currRecord;
@@ -96,7 +95,6 @@ export class T2048 extends GameItem {
             this.currRecord = gameData.currRecord || 0;
             this.maxRecord = gameData.maxRecord || 0;
             this.gameBoxData = [...gameData.lastData];
-            this.lastData = [...gameData.lastData];
             this.refreshGameBox();
         } else {
             this.maxRecord = gameData.maxRecord || 0;
@@ -114,7 +112,6 @@ export class T2048 extends GameItem {
         this.currRecord = 0;
         this.generateRandomNumber();
         this.generateRandomNumber();
-        this.lastData = [...this.gameBoxData];
     }
 
     refreshGameBox() {
@@ -162,7 +159,6 @@ export class T2048 extends GameItem {
 
         this.currRecord = 0;
         this.gameBoxData = null;
-        this.lastData = null;
         this.saveGameData();
         this.storageCache = [];
     }
@@ -183,8 +179,8 @@ export class T2048 extends GameItem {
         const lastCache = {
             currRecord: this.currRecord,
             maxRecord: this.maxRecord,
-            lastData: [...this.lastData]
-        }
+            lastData: [...this.gameBoxData]
+        };
 
         let newGameBoxData: number[];
         if (Math.abs(deltaX) > Math.abs(deltaY)) {
@@ -200,12 +196,14 @@ export class T2048 extends GameItem {
                 newGameBoxData = this.moveDown();
             }
         }
-        this.gameBoxData = newGameBoxData;
-        if (this.checkMove()) {
-            this.lastData = [...this.gameBoxData]
-            this.storageCache.push(lastCache)
-            this.generateRandomNumber();
+        if (newGameBoxData.every((value, index) => value === this.gameBoxData[index])) {
+            return;
         }
+
+        if (this.storageCache.length > 5) this.storageCache.shift();
+        this.storageCache.push(lastCache);
+        this.gameBoxData = newGameBoxData;
+        this.generateRandomNumber();
     }
 
     moveLeft() {
@@ -324,27 +322,12 @@ export class T2048 extends GameItem {
                 changes[i] = false;
             }
         }
-        this.storageCache.length > 5 && this.storageCache.shift();
         if (maxNum > 17) {
             requestAnimationFrame(() => this.gameOver());
         }
         return newRow;
     }
 
-
-    checkMove(): boolean {
-        if (!this.lastData || this.lastData.length == 0) {
-            return true;
-        }
-        if (this.lastData.length != this.gameBoxData.length) {
-            return true;
-        }
-        for (let i = 0; i < this.lastData.length; i++) {
-            if (this.lastData[i] != this.gameBoxData[i])
-                return true;
-        }
-        return false;
-    }
 
     checkGameOver(): boolean {
         for (let i = 0; i < 4; i++) {
@@ -375,7 +358,6 @@ export class T2048 extends GameItem {
         this.currRecord = data.currRecord;
         this.maxRecord = data.maxRecord;
         this.gameBoxData = [...data.lastData];
-        this.lastData = [...data.lastData];
         this.saveGameData();
         this.refreshGameBox();
     }
