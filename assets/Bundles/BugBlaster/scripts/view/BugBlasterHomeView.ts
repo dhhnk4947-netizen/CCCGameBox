@@ -2,6 +2,7 @@ import { _decorator, Component, Node } from 'cc';
 import { FullView, TBundleName } from '../../../Common/Tea/UI/UIView';
 import { Path } from '../../../Common/Tea/decorators/tea.decorators';
 import { BugBlasterSelectLevelView } from './BugBlasterSelectLevelView';
+import { BugBlasterGlobalContext } from '../BugBlasterGlobalContext';
 const { ccclass, property } = _decorator;
 
 @ccclass('BugBlasterHomeView')
@@ -24,7 +25,8 @@ export class BugBlasterHomeView extends FullView {
     }
 
     onClickStartBtn(e){
-        
+        this.hide();
+        this.trigger(BugBlasterGlobalContext.EventMsg.START_GAME, 1);
     }
 
     onClickLevelsBtn(e){

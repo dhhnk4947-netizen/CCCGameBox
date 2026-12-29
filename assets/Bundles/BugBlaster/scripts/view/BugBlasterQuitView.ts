@@ -2,6 +2,7 @@ import { _decorator, Component, Node } from 'cc';
 import { PopView, TBundleName } from '../../../Common/Tea/UI/UIView';
 import { Path } from '../../../Common/Tea/decorators/tea.decorators';
 import { BugBlasterHomeView } from './BugBlasterHomeView';
+import { BugBlasterGlobalContext } from '../BugBlasterGlobalContext';
 const { ccclass, property } = _decorator;
 
 @ccclass('BugBlasterQuitView')
@@ -22,6 +23,7 @@ export class BugBlasterQuitView extends PopView {
     }
 
     onClickQuitBtn(e){
-        BugBlasterHomeView.resetTo();
+        this.hide();
+        this.trigger(BugBlasterGlobalContext.EventMsg.STOP_GAME);
     }
 }
