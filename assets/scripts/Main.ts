@@ -25,6 +25,7 @@ export class Main extends Component {
         this.dafaultPanel = this.node.getChildByName("DefaultPanel");
         this.downloadLayer = this.dafaultPanel.getChildByName("download");
         this.loadingLayer = this.dafaultPanel.getChildByName("loading");
+        this.loadingLayer.active = false;
 
         this.downloadBtn = this.downloadLayer.getChildByName("download");
         this.quitBtn = this.downloadLayer.getChildByName("quit");
@@ -46,23 +47,31 @@ export class Main extends Component {
         isApp || this.initGame();
     }
 
+    private isCommonCached(bundleUrl: string): boolean {
+        // 原生缓存以完整 URL 为键，路径中的 MD5 对应当前 Common 版本。
+        const cached = (file: string) => {
+            const path = assetManager.cacheManager.getCache(`${bundleUrl}/${file}`);
+            return !!path && native.fileUtils.isFileExist(path);
+        };
+        return cached("cc.config.json") && (cached("index.js") || cached("index.jsc"));
+    }
+
     initGame() {
         this.downloadLayer.active = false;
-        this.loadingLayer.active = true;
-        this.progressBar.fillRange = 0;
-        this.progressLabel.string = "0%";
-        this.lastProgressVal = 0;
-        this.progressVal = 0;
-        this.timeStep = 50;
-        this.finished = false;
-
-        this.updateProgress();
-        const bundleName = "Common";
-        let bundleUrl = bundleName;
-        if (globalThis.RemoteMD5[bundleName] && globalThis.RemoteMD5[bundleName].length > 0) {
-            const platform = sys.platform.toLowerCase();
-            bundleUrl = `${assetManager.downloader.remoteServerAddress}remote/${platform}/${globalThis.RemoteMD5[bundleName]}`;
+        const md5 = globalThis.RemoteMD5.Common;
+        const bundleUrl = md5
+            ? `${assetManager.downloader.remoteServerAddress}remote/${sys.platform.toLowerCase()}/${md5}`
+            : "Common";
+        const showProgress = !!md5 && !this.isCommonCached(bundleUrl);
+        this.dafaultPanel.active = showProgress;
+        if (showProgress) {
+            this.loadingLayer.active = true;
+            this.progressBar.fillRange = 0;
+            this.progressLabel.string = "0%";
+            this.timeStep = 50;
+            this.updateProgress();
         }
+
         assetManager.loadBundle(bundleUrl, (err, bundle) => {
             if (err) {
                 return console.error(err);
@@ -71,8 +80,13 @@ export class Main extends Component {
                 if (err) {
                     return console.error(err);
                 }
+                if (!showProgress) {
+                    this.enterGame();
+                    return;
+                }
                 this.finished = true;
                 this.timeStep = 200;
+                if (this.lastProgressVal === 99) this.updateProgress();
             })
         });
     }
@@ -145,6 +159,7 @@ export class Main extends Component {
         })
         if (pkgJsonData.version != json.version) {
             this.downloadLayer.active = true;
+            this.dafaultPanel.active = true;
             return;
         }
         this.initGame();
@@ -173,27 +188,25 @@ export class Main extends Component {
     }
 
     updateProgress() {
-        if (this.progressVal < 51200) {
-            this.progressVal += this.timeStep;
-            let progress = this.progressVal >> 9;
-            progress = Math.min(progress, 100);
-            progress = Math.max(progress, 0);
+        this.progressVal += this.timeStep;
+        const progress = Math.min(this.progressVal >> 9, this.finished ? 100 : 99);
+        if (progress > this.lastProgressVal) {
             this.progressBar.fillRange = progress * 0.01;
-            if (+progress > this.lastProgressVal) {
-                this.progressLabel.string = `${progress}%`;
-                this.lastProgressVal = +progress;
-            }
+            this.progressLabel.string = `${progress}%`;
+            this.lastProgressVal = progress;
+        }
+        // 慢速下载时停在 99%，预加载完成后继续。
+        if (!this.finished && progress === 99) return;
+        if (progress < 100) {
             requestAnimationFrame(this.updateProgress.bind(this));
             return;
         }
-        if (!this.finished) return;
+        this.scheduleOnce(() => this.enterGame(), 0.5);
+    }
 
-        this.finished = false;
-        this.scheduleOnce(() => {
-            this.node.addComponent("GameController");
-            this.dafaultPanel.destroy();
-            this.destroy();
-        }, 0.5)
-
+    private enterGame() {
+        this.node.addComponent("GameController");
+        this.dafaultPanel.destroy();
+        this.destroy();
     }
 }
