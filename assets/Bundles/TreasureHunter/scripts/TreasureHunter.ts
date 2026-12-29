@@ -16,43 +16,45 @@ const LEVEL_TIMER = 60;
 @ccclass('TreasureHunter')
 @GameMapper('TreasureHunter', 'main', SCREEN_TYPE.LANDSCAPE)
 export class TreasureHunter extends GameItem {
-    @Path("quitBtn")
+    @Path("base")
+    base: Node = null;
+    @Path("base/quitBtn")
     quitBtn: Node = null;
-    @Path("gamePanel/level")
+    @Path("base/gamePanel/level")
     levelBase: Node = null;
-    @Path("gamePanel/player/rope")
+    @Path("base/gamePanel/player/rope")
     rope: Node = null;
-    @Path("gamePanel/player/rope", UITransform)
+    @Path("base/gamePanel/player/rope", UITransform)
     ropeTrans: UITransform = null;
-    @Path("gamePanel/boundary")
+    @Path("base/gamePanel/boundary")
     boundary: Node = null;
-    @Path("gamePanel/player/rope/claw")
+    @Path("base/gamePanel/player/rope/claw")
     claw: Node = null;
-    @Path("gamePanel/player/rope/claw", Collider2D)
+    @Path("base/gamePanel/player/rope/claw", Collider2D)
     clawCollider: Collider2D = null;
-    @Path("gamePanel/player/rope/claw", sp.Skeleton)
+    @Path("base/gamePanel/player/rope/claw", sp.Skeleton)
     clawSkeleton: sp.Skeleton = null;
-    @Path("gamePanel/player/rope/bomb", sp.Skeleton)
+    @Path("base/gamePanel/player/rope/bomb", sp.Skeleton)
     bombSkeleton: sp.Skeleton = null;
-    @Path("gamePanel/player/miner", sp.Skeleton)
+    @Path("base/gamePanel/player/miner", sp.Skeleton)
     miner: sp.Skeleton = null;
-    @Path("gamePanel/player/rope/mineral")
+    @Path("base/gamePanel/player/rope/mineral")
     mineralBase: Node = null;
-    @Path("gamePanel/infoPanel/target_score/label", Label)
+    @Path("base/gamePanel/infoPanel/target_score/label", Label)
     targetScoreLabel: Label = null;
-    @Path("gamePanel/infoPanel/score/label", Label)
+    @Path("base/gamePanel/infoPanel/score/label", Label)
     scoreLabel: Label = null;
-    @Path("gamePanel/infoPanel/time/label", Label)
+    @Path("base/gamePanel/infoPanel/time/label", Label)
     timeLabel: Label = null;
-    @Path("gamePanel/infoPanel/label", Label)
+    @Path("base/gamePanel/infoPanel/label", Label)
     levelLabel: Label = null;
-    @Path("gamePanel/player/Label", Label)
+    @Path("base/gamePanel/player/Label", Label)
     showScoreLabel: Label = null;
-    @Path("gamePanel/player/Label", UIOpacity)
+    @Path("base/gamePanel/player/Label", UIOpacity)
     showScoreLabelUIOpacity: UIOpacity = null;
-    @Path("gamePanel/player/bomb/icon")
+    @Path("base/gamePanel/player/bomb/icon")
     bomb: Node = null;
-    @Path("gamePanel/player/bomb/Label", Label)
+    @Path("base/gamePanel/player/bomb/Label", Label)
     bombLabel: Label = null;
 
     
@@ -101,10 +103,12 @@ export class TreasureHunter extends GameItem {
     onInit(...params: any[]): void {
         this.gameContext.initMineralConfig();
         this.gameContext.initShopConfig();
+        this.base.active = false;
         TreasureHunterHomeView.resetTo();
     }
 
     initGame(config?: TreasureHunterStorageData) {
+        this.base.active = true;
         // 继续游戏和商店下一关会传入存档，首页新游戏和失败重试从头开始。
         if (config) {
             this.gameContext.restoreProgress(config);
@@ -214,6 +218,7 @@ export class TreasureHunter extends GameItem {
 
     private endLevel() {
         if (!this._isPlaying) return;
+        this.base.active = false;
         this._isPlaying = false;
         this.time = 0;
         this.hook.stop();
