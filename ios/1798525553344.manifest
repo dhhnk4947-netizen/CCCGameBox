@@ -1,0 +1,11 @@
+{
+    "version": "1.0.0",
+    "bundles": {
+        "BugBlaster": "1f6787ff13e79f21d7439af8afc12fd2",
+        "Common": "a6b1de0af3b2f3d425ece65b71c6bef2",
+        "Hall": "d6f0928e5f1f4cf581a280421789e5ab",
+        "JapenStudent": "7a92548745d28ac35e563633440cc60c",
+        "T2048": "29342448c40d53cbc5ce6fb06f5945d3",
+        "TreasureHunter": "76e03d485809e7fb13ef9cdba4d56b09"
+    }
+}
