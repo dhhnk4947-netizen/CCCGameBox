@@ -1,4 +1,4 @@
-import { find, instantiate, Prefab, Node, UITransform, view, game, director, Canvas, js, ResolutionPolicy, sys, screen, isValid, macro, math, Widget } from "cc";
+import { assetManager, find, instantiate, Prefab, Node, UITransform, view, game, director, Canvas, js, ResolutionPolicy, sys, screen, isValid, macro, math, Widget } from "cc";
 import TAssetManager from "../Util/TAssetManager";
 import { Singleton } from "../Util/SingletonFactory";
 import { Cutscene, FullView, PopView, ResidentView, TipView, UIView } from "./UIView";
@@ -24,6 +24,8 @@ export enum SCREEN_TYPE {
 
 @Singleton()
 export default class UIPage {
+    private static readonly GAME_BUNDLE_LIMIT = 4;
+    private restarting = false;
     private _uiTaskList: Array<UIView> = [];
 
     private _uiQueue: Array<Function> = [];
@@ -735,7 +737,18 @@ export default class UIPage {
 
     }
 
+    private shouldRestartOnExit(): boolean {
+        // 与 startGame 一样，按 Bundle 名查找游戏入口，包含已预加载的游戏。
+        let count = 0;
+        assetManager.bundles.forEach(bundle => {
+            const entry = js.getClassByName(bundle.name);
+            if (entry?.prototype instanceof GameItem) count++;
+        });
+        return count >= UIPage.GAME_BUNDLE_LIMIT;
+    }
+
     stopGame(cb?, isClear: boolean = false) {
+        if (this.restarting) return;
         this.FullLRU.clear();
         this.PopLRU.clear();
         this._uiTaskList = [];
@@ -748,6 +761,13 @@ export default class UIPage {
             }
 
             cb && cb();
+            if (this.restarting) {
+                this.switchToScreen(MAIN_SCREEN_TYPE);
+                // Web 需刷新页面才能清除已注册的脚本。
+                if (sys.isBrowser) window.location.reload();
+                else game.restart();
+                return;
+            }
             this._stopGameCb && this._stopGameCb();
             isClear || this.switchToScreen(MAIN_SCREEN_TYPE);
             isClear || this.hideLoading();
@@ -758,6 +778,11 @@ export default class UIPage {
         }
         if (!this.currGame) {
             cb && cb();
+            return;
+        }
+        if (this.shouldRestartOnExit()) {
+            this.restarting = true;
+            func();
             return;
         }
         this.showLoading();
