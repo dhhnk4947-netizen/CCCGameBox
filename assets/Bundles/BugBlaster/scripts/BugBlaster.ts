@@ -9,6 +9,7 @@ import { BugBlasterLevelLayout } from './BugBlasterLevelLayout';
 import TAssetManager from '../../Common/Tea/Util/TAssetManager';
 import { Autowired } from '../../Common/Tea/Util/SingletonFactory';
 import { BugBlasterQuitView } from './view/BugBlasterQuitView';
+import { BugBlasterSettlementView } from './view/BugBlasterSettlementView';
 const { ccclass } = _decorator;
 const TRAY_CAPACITY = 7;
 const MOVE_TAG = 1;
@@ -45,6 +46,8 @@ export class BugBlaster extends GameItem {
     // 包含飞行中的副本，连续点击时先占好目标槽位。
     private readonly trayItems: Node[] = [];
     private matching = false;
+    private currentLevel = 0;
+    private settled = false;
     private remaining = 0;
     private levelVersion = 0;
 
@@ -129,6 +132,7 @@ export class BugBlaster extends GameItem {
                 item.getChildByName("icon").getComponent(Sprite).spriteFrame = this.iconFrames.get(iconIds[index]);
                 this.updateItemState(item, index);
             });
+            this.currentLevel = level;
             this.updateProgress(iconIds.length);
             this.levelLabel.string = `第${level}关`;
             this.setInt(BugBlasterGlobalContext.DataKey, level);
@@ -179,7 +183,7 @@ export class BugBlaster extends GameItem {
 
     private onClickItem(event: EventTouch): void {
         const item = event.currentTarget as Node;
-        if (!item.active || this.trayItems.length >= TRAY_CAPACITY) return;
+        if (this.settled || !item.active || this.trayItems.length >= TRAY_CAPACITY) return;
         const data = this.cardItemMap.get(item.getSiblingIndex());
         if (!data || data.count > 0) return;
 
@@ -234,13 +238,22 @@ export class BugBlaster extends GameItem {
     }
 
     private checkMatch(): void {
-        if (this.matching) return;
+        if (this.settled || this.matching) return;
         const start = this.trayItems.findIndex((item, i, cards) =>
             i + 2 < cards.length && cards.slice(i, i + 3).every(card =>
                 card.name === item.name && card.parent === this.content
             )
         );
-        if (start < 0) return;
+        if (start < 0) {
+            // 飞行中的牌已占槽，等全部落地且没有三消时再判满。
+            if (this.remaining === 0) {
+                this.gameOver(true);
+            } else if (this.trayItems.length === TRAY_CAPACITY &&
+                this.trayItems.every(card => card.parent === this.content)) {
+                this.gameOver(false);
+            }
+            return;
+        }
 
         this.matching = true;
         const matched = this.trayItems.slice(start, start + 3);
@@ -286,6 +299,7 @@ export class BugBlaster extends GameItem {
     private clearLevel(): void {
         // 退出后重新选关时，忽略上一关尚未返回的加载回调。
         this.levelVersion++;
+        this.settled = false;
         Tween.stopAllByTarget(this.meterFill);
         for (const item of this.trayItems) {
             Tween.stopAllByTarget(item);
@@ -299,7 +313,12 @@ export class BugBlaster extends GameItem {
         this.cardItemMap.clear();
     }
 
-    gameOver(){
+    private gameOver(isWin: boolean): void {
+        this.settled = true;
+        if (!isWin) this.remove(BugBlasterGlobalContext.DataKey);
+        BugBlasterQuitView.hide();
+        const hasNext = !!this.levelConfigs[this.currentLevel + 1];
+        BugBlasterSettlementView.show(this.currentLevel, isWin, this.cardItemMap.size, this.remaining, hasNext);
     }
     
     toHomeView(){
@@ -309,7 +328,7 @@ export class BugBlaster extends GameItem {
     }
 
     onClickQuitBtn(e){
-        BugBlasterQuitView.show();
+        if (!this.settled) BugBlasterQuitView.show();
     }
 
     onClickwithdrawBtn(e){
