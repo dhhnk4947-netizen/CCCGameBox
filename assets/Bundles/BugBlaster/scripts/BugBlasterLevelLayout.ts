@@ -18,12 +18,6 @@ export class BugBlasterLevelLayout extends Component {
         if (!config || config.iconIds.length * 3 !== this.node.children.length) {
             throw new Error(`BugBlaster 第${level}关配置与牌数不匹配`);
         }
-        // 每五关的第一关是简单关，保序组数上限向下取整。
-        const maxRatio = level % 5 === 1 ? 0.5 : 0.3;
-        const maxGroups = Math.floor(config.iconIds.length * maxRatio);
-        if (!Number.isInteger(config.difficulty) || config.difficulty < 1 || config.difficulty > maxGroups) {
-            throw new Error(`BugBlaster 第${level}关难度系数应为 1 到 ${maxGroups} 之间的整数`);
-        }
         this.config = config;
     }
 
