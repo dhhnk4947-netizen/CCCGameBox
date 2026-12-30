@@ -13,6 +13,11 @@ export default class SingletonFactory {
         return this._instances[key];
     }
 
+    static removeInst(classType): void {
+        const key = classType._singletonId;
+        if (key) delete this._instances[key];
+    }
+
     static setInst(classType, ...args): void {
         if(classType._singletonId)
             return;

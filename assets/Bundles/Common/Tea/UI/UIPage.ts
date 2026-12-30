@@ -1,4 +1,4 @@
-import { find, instantiate, Prefab, Node, UITransform, view, game, director, Canvas, js, ResolutionPolicy, screen, isValid, macro, math, Widget } from "cc";
+import { find, instantiate, Prefab, Node, UITransform, view, game, director, Director, Canvas, js, ResolutionPolicy, screen, isValid, macro, math, Widget } from "cc";
 import TAssetManager from "../Util/TAssetManager";
 import { Singleton } from "../Util/SingletonFactory";
 import { Cutscene, FullView, PopView, ResidentView, TipView, UIView } from "./UIView";
@@ -678,15 +678,7 @@ export default class UIPage {
             PageShow && PageShow.call(gameItem);
             gameItem.onInit(...uiData);
         }
-        if (this.currGame) {
-            let gameNode = this.currGame.node;
-            let currBundleName = this.currGame['SymbolBundleName'];
-            gameNode.destroy();
-            this.currGame = null;
-            currBundleName == bundleName || setTimeout(() => {
-                this.clearUIByBundle(currBundleName);
-            }, game.frameTime);
-        }
+        this.clearGame(bundleName);
         TAssetManager.load(path, bundleName, Prefab, (err, assets) => {
             if (err) {
                 this.stopGame(null, true);
@@ -735,11 +727,7 @@ export default class UIPage {
         this._uiTaskList = [];
 
         let func = () => {
-            if (this.currGame) {
-                let gameNode = this.currGame.node;
-                gameNode.active = false;
-                this.currGame['TeaUIPageHide']();
-            }
+            this.clearGame();
 
             cb && cb();
             this._stopGameCb && this._stopGameCb();
@@ -764,6 +752,17 @@ export default class UIPage {
         this._stopGameCb = func;
     }
 
+    private clearGame(nextBundle?: string) {
+        const current = this.currGame;
+        if (!current) return;
+        this.currGame = null;
+        current.node.active = false;
+        current['TeaUIPageHide']();
+        current.node.destroy();
+        const name = current['SymbolBundleName'];
+        if (name !== nextBundle) this.clearUIByBundle(name);
+    }
+
     clearUIByBundle(bundleName: string) {
         let SymbolBundleName = Symbol.for('BundleName');
         const keys = Object.keys(this._uiCache).filter(key =>
@@ -776,7 +775,10 @@ export default class UIPage {
 
             while (keys.length > 0) {
                 const k = keys.shift()!;
-                this._uiCache[k].node.destroy();
+                const ui = this._uiCache[k];
+                if (!ui) continue;
+                if (ui.node.active) this.HideUI(ui);
+                ui.node.destroy();
                 delete this._uiCache[k];
                 processed++;
 
@@ -788,7 +790,8 @@ export default class UIPage {
             if (keys.length > 0) {
                 requestAnimationFrame(fun.bind(this));
             } else {
-                TAssetManager.releaseAll(bundleName)
+                // 等节点执行完 onDestroy 再卸载脚本和资源。
+                director.once(Director.EVENT_END_FRAME, () => TAssetManager.removeBundle(bundleName));
             }
         };
 

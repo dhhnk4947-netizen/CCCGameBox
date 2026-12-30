@@ -90,6 +90,9 @@ export class GameListView extends FullView {
         TAssetManager.preLoad("main", data.name, Prefab, (finish: number, total: number, item) => {
             unlockRange.fillRange = 1 - finish / total;
         }, (err, items) => {
+            if (data.unlock) return;
+            TAssetManager.removeBundle(data.name);
+            if (err) return ERROR(err);
             data.remoteMD5 = globalThis.RemoteMD5[data.name];
             data.unlock = true;
             this.setObj(GameListKey, this._gameList);

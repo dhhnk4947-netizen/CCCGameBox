@@ -1,6 +1,28 @@
-import { Asset, AssetManager, assetManager, resources, sys } from "cc";
+import { Asset, AssetManager, assetManager, js, resources, sys } from "cc";
+import { BUILD } from "cc/env";
+import SingletonFactory from "./SingletonFactory";
 
-// const bundleMD5Key = "LOCAL_BUNDLE_MD5_KEY";
+// Creator 3.8.8 不会重复执行相同 URL 的 index.js。保留模块声明，重进时重新创建类。
+const system = BUILD && globalThis["System"];
+const setterOwners = new WeakMap<Function, string>();
+if (system?.registerRegistry && system.instantiate && system.delete) {
+    const instantiate = system.instantiate;
+    system.instantiate = function (id, parent) {
+        const registration = this.registerRegistry[id];
+        if (!registration || !(id.startsWith("chunks:///_virtual/") || id.startsWith("virtual:///prerequisite-imports/"))) {
+            return instantiate.call(this, id, parent);
+        }
+        const [deps, declare] = registration;
+        return [deps, (exports, context) => {
+            const module = declare(exports, context);
+            for (const setter of module.setters || []) {
+                if (setter) setterOwners.set(setter, id);
+            }
+            return module;
+        }];
+    };
+}
+
 export default class TAssetManager {
     private static bundleCanche: { [key: string]: AssetManager.Bundle } = {};
 
@@ -180,19 +202,59 @@ export default class TAssetManager {
     }
 
     static removeBundle(abPackage: string | AssetManager.Bundle) {
-        if (abPackage instanceof AssetManager.Bundle) {
-            abPackage.releaseAll();
-            assetManager.removeBundle(abPackage);
-            return;
+        const bundle = typeof abPackage === "string" ? this.bundleCanche[abPackage] : abPackage;
+        if (!bundle) return;
+        const name = bundle.name;
+        bundle.releaseAll();
+        if (js.getClassByName(name)?.prototype.SymbolBundleName === name) {
+            // 合并包里未使用的预制体可能仍引用旧脚本，只清理本包的内存缓存。
+            const files = assetManager["files"];
+            files?.forEach((_, id: string) => {
+                if (!id.endsWith("@import") && !id.endsWith("@native")) return;
+                const info = bundle.getAssetInfo(id.slice(0, id.lastIndexOf("@")));
+                if (info && !info.redirect) files.remove(id);
+            });
+            this.unloadScripts(name);
         }
-
-        if (!(abPackage in this.bundleCanche))
-            return;
-
-        const bundle: AssetManager.Bundle = this.bundleCanche[abPackage];
-        this.releaseAll(bundle);
         assetManager.removeBundle(bundle);
-        delete this.bundleCanche[abPackage];
+        delete this.bundleCanche[name];
+    }
+
+    private static unloadScripts(name: string) {
+        if (!system?.registerRegistry || !system.delete) return;
+        const root = "virtual:///prerequisite-imports/" + name;
+        const key = Object.getOwnPropertySymbols(system).find(k => system[k]?.[root]?.id === root);
+        if (!key) return;
+        const records = system[key];
+        const chunk = records[root].d?.[0];
+        if (chunk?.id !== "chunks:///_virtual/" + name || !chunk.d) return;
+
+        // 只卸载包清单直接列出的模块，不能递归删除 Common 和引擎依赖。
+        const ids = new Set<string>([root, chunk.id, ...chunk.d.map(m => m.id)]);
+        for (const id of ids) {
+            if (!system.registerRegistry[id] || !system.get(id)) return;
+        }
+        for (const id in records) {
+            if (!ids.has(id) && records[id].d?.some(dep => ids.has(dep.id))) return;
+        }
+        // System.delete 不会自动断开公共模块对游戏的父引用和导入回调。
+        for (const id in records) {
+            const record = records[id];
+            if (ids.has(record.p?.id)) record.p = undefined;
+            for (let i = record.i.length - 1; i >= 0; --i) {
+                if (ids.has(setterOwners.get(record.i[i]))) record.i.splice(i, 1);
+            }
+        }
+        for (const id of ids) {
+            const exports = system.get(id);
+            for (const key in exports) {
+                const ctor = exports[key];
+                if (typeof ctor !== "function" || !ctor.prototype) continue;
+                SingletonFactory.removeInst(ctor);
+                if (js.getClassByName(js.getClassName(ctor)) === ctor) js.unregisterClass(ctor);
+            }
+            system.delete(id);
+        }
     }
 
     static release(path: string, abPackage: string, type: typeof Asset): void;
