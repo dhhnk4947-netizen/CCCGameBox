@@ -292,15 +292,9 @@ export default class UIPage {
         this.loadUI(uiName, fun.bind(this));
     }
     private ShowTip(uiName: string, ...uiData: any) {
-        let ui = this._uiCache[uiName];
-        if (ui && ui.node.active) {
-            ui['queue'].push(() => {
-                this.ShowTip(uiName, ...uiData);
-            });
-            return;
-        }
         let fun = (ui: TipView) => {
-            if (!ui) return;
+            // 在加载完成后排队，避免首次加载期间的多次调用覆盖正在播放的提示。
+            if (!ui || ui.enqueueTip(...uiData)) return;
             let index = Object.keys(this._uiCache).length + 1;
             ui.node.setSiblingIndex(index);
             ui.node.active = true;

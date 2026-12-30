@@ -58,8 +58,24 @@ export abstract class PopView extends UIView {
 }
 export abstract class TipView extends UIView {
     UIType: TEA_UI_TYPE = TEA_UI_TYPE.TIP;
-    private queue: Array<Function> = [];
+    private readonly queue: any[][] = [];
     protected timer: number = 3;
+
+    // 队首是当前正在显示的提示。
+    enqueueTip(...params: any[]): boolean {
+        return this.queue.push(params) > 1;
+    }
+
+    protected finishTip(): void {
+        this.queue.shift();
+        if (this.queue.length) this.onInit(...this.queue[0]);
+        else this.hide();
+    }
+
+    onHide(): void {
+        this.queue.length = 0;
+    }
+
     static show(...params: any) {
         SingletonFactory.getInst(UIPage)['ShowTip'](js.getClassName(this), ...params);
     }

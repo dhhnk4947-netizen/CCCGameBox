@@ -23,6 +23,8 @@ export class BugBlasterSelectLevelView extends PopView {
     @Path("panel/rightBtn", Button)
     nextBtn: Button = null;
 
+    private readonly levelBackgrounds: Node[] = [];
+
     onMount(): void {
         this.mask.on(Node.EventType.TOUCH_END, this.hide, this);
         this.preBtn.node.on(Button.EventType.CLICK, () => this.turnPage(-1), this);
@@ -33,6 +35,16 @@ export class BugBlasterSelectLevelView extends PopView {
         this.createPages();
         this.pageView.enabled = false;
         this.refreshPage();
+    }
+
+    onShow(): void {
+        const saved = Number(this.getInt(BugBlasterGlobalContext.DataKey));
+        const current = Number.isInteger(saved) && saved >= 1 && saved <= LEVEL_COUNT ? saved : 1;
+        this.levelBackgrounds.forEach((bg, index) => {
+            const selected = index + 1 === current;
+            bg.getChildByName('normal').active = !selected;
+            bg.getChildByName('active').active = selected;
+        });
     }
 
     onHide(): void {
@@ -59,6 +71,7 @@ export class BugBlasterSelectLevelView extends PopView {
                 const item = index === 0 ? page.getChildByName('item') : instantiate(this.item);
                 if (index > 0) page.addChild(item);
                 item.name = `level${level}`;
+                this.levelBackgrounds.push(item.getChildByName('bg'));
                 item.getChildByName('Label').getComponent(Label).string = String(level);
                 item.off(Node.EventType.TOUCH_END);
                 item.on(Node.EventType.TOUCH_END, ()=>{
