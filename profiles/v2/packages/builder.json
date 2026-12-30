@@ -36,87 +36,13 @@
   },
   "BuildTaskManager": {
     "taskMap": {
-      "1789457391790": {
-        "type": "build",
-        "id": "1789457391790",
-        "progress": 1,
-        "state": "success",
-        "stage": "build",
-        "message": "2026-12-29 15:25:15 build success in 43 s!",
-        "detailMessage": "// ---- build task runtime-bridge：onAfterBuild ----\r",
-        "options": {
-          "name": "GameBox",
-          "server": "https://raw.githubusercontent.com/dhhnk4947-netizen/CaterpillarGameBox/",
-          "engineModulesConfigKey": "defaultConfig",
-          "platform": "web-mobile",
-          "buildPath": "project://build",
-          "debug": false,
-          "buildMode": "normal",
-          "mangleProperties": false,
-          "md5Cache": true,
-          "skipCompressTexture": false,
-          "sourceMaps": false,
-          "overwriteProjectSettings": {
-            "includeModules": {
-              "gfx-webgl2": "on",
-              "physics": "inherit-project-setting",
-              "physics-2d": "inherit-project-setting"
-            },
-            "macroConfig": {
-              "cleanupImageCache": "inherit-project-setting"
-            }
-          },
-          "nativeCodeBundleMode": "both",
-          "polyfills": {
-            "asyncFunctions": true
-          },
-          "experimentalEraseModules": false,
-          "startSceneAssetBundle": false,
-          "bundleConfigs": [],
-          "inlineEnum": true,
-          "useBuiltinServer": false,
-          "md5CacheOptions": {
-            "excludes": [],
-            "includes": [],
-            "replaceOnly": [],
-            "handleTemplateMd5Link": true
-          },
-          "mainBundleIsRemote": false,
-          "mainBundleCompressionType": "merge_dep",
-          "useSplashScreen": false,
-          "bundleCommonChunk": false,
-          "packAutoAtlas": true,
-          "startScene": "ee6d97bc-bfe8-4e04-9558-e0a0ff312d17",
-          "outputName": "web-mobile",
-          "taskName": "web-mobile",
-          "scenes": [
-            {
-              "url": "db://assets/main.scene",
-              "uuid": "ee6d97bc-bfe8-4e04-9558-e0a0ff312d17"
-            }
-          ],
-          "wasmCompressionMode": false,
-          "binGroupConfig": {
-            "threshold": 16,
-            "enable": false
-          },
-          "packages": {},
-          "__version__": "1.3.9",
-          "logDest": "project://temp/builder/log/web-mobile9-15-2026 16-29.log",
-          "__builderUiTaskNavigation": "my8bgl1c-bz8xauavped:7",
-          "__builderUiTaskTime": 1798525471794,
-          "taskId": "1789457391790"
-        },
-        "time": "12-29-2026 15:24:31",
-        "dirty": false
-      },
       "1789558187326": {
         "type": "build",
         "id": "1789558187326",
         "progress": 1,
         "state": "success",
         "stage": "build",
-        "message": "2026-12-29 15:26:11 build success in 17 s!",
+        "message": "2026-12-30 14:00:39 build success in 15 s!",
         "detailMessage": "// ---- build task runtime-bridge：onAfterBuild ----\r",
         "options": {
           "name": "GameBox",
@@ -177,11 +103,11 @@
           "packages": {},
           "__version__": "1.3.9",
           "logDest": "project://temp/builder/log/android9-16-2026 20-29.log",
-          "__builderUiTaskNavigation": "my8bgl1c-bz8xauavped:9",
-          "__builderUiTaskTime": 1798525473086,
+          "__builderUiTaskNavigation": "my9nm9vx-uvhgyu7nrr:9",
+          "__builderUiTaskTime": 1798606797518,
           "taskId": "1789558187326"
         },
-        "time": "12-29-2026 15:25:54",
+        "time": "12-30-2026 14:00:23",
         "dirty": false
       },
       "1795500462940": {
@@ -190,8 +116,8 @@
         "progress": 1,
         "state": "success",
         "stage": "build",
-        "message": "2026-12-29 15:25:53 build success in 37 s!",
-        "detailMessage": "build task(ios) in 37458!\r",
+        "message": "2026-12-30 14:00:22 build success in 19 s!",
+        "detailMessage": "build task(ios) in 19250!\r",
         "options": {
           "name": "GameBox",
           "server": "https://raw.githubusercontent.com/dhhnk4947-netizen/CaterpillarGameBox/",
@@ -250,12 +176,86 @@
           },
           "packages": {},
           "__version__": "1.3.9",
-          "__builderUiTaskNavigation": "my8bgl1c-bz8xauavped:8",
-          "__builderUiTaskTime": 1798525472409,
+          "__builderUiTaskNavigation": "my9nm9vx-uvhgyu7nrr:8",
+          "__builderUiTaskTime": 1798606796484,
           "logDest": "project://temp/builder/log/ios11-24-2026 15-07.log",
           "taskId": "1795500462940"
         },
-        "time": "12-29-2026 15:25:15",
+        "time": "12-30-2026 14:00:03",
+        "dirty": false
+      },
+      "1798606916476": {
+        "type": "build",
+        "id": "1798606916476",
+        "progress": 1,
+        "state": "failure",
+        "stage": "build",
+        "message": "2026-12-30 14:02:06 build task failed! Error: execute-task buildScriptCommand failed with code -1!\n    at ChildProcess.<anonymous> (/Applications/Cocos/Creator/3.8.8/CocosCreator.app/Contents/Resources/app.asar/builtin/builder/dist/worker/worker-pools/sub-process-manager.ccc:1:2253)\n    at ChildProcess.emit (node:events:519:28)\n    at emit (node:internal/child_process:951:14)\n    at processTicksAndRejections (node:internal/process/task_queues:83:21)",
+        "detailMessage": "构建项目脚本 start..., progress: 13%\r",
+        "options": {
+          "name": "GameBox",
+          "server": "https://raw.githubusercontent.com/dhhnk4947-netizen/CaterpillarGameBox/",
+          "engineModulesConfigKey": "defaultConfig",
+          "platform": "web-mobile",
+          "buildPath": "project://build",
+          "debug": false,
+          "buildMode": "normal",
+          "mangleProperties": false,
+          "md5Cache": true,
+          "skipCompressTexture": false,
+          "sourceMaps": false,
+          "overwriteProjectSettings": {
+            "includeModules": {
+              "gfx-webgl2": "on",
+              "physics": "inherit-project-setting",
+              "physics-2d": "inherit-project-setting"
+            },
+            "macroConfig": {
+              "cleanupImageCache": "inherit-project-setting"
+            }
+          },
+          "nativeCodeBundleMode": "both",
+          "polyfills": {
+            "asyncFunctions": true
+          },
+          "experimentalEraseModules": false,
+          "startSceneAssetBundle": false,
+          "bundleConfigs": [],
+          "inlineEnum": true,
+          "useBuiltinServer": false,
+          "md5CacheOptions": {
+            "excludes": [],
+            "includes": [],
+            "replaceOnly": [],
+            "handleTemplateMd5Link": true
+          },
+          "mainBundleIsRemote": false,
+          "mainBundleCompressionType": "merge_dep",
+          "useSplashScreen": false,
+          "bundleCommonChunk": false,
+          "packAutoAtlas": true,
+          "startScene": "ee6d97bc-bfe8-4e04-9558-e0a0ff312d17",
+          "outputName": "web-mobile",
+          "taskName": "web-mobile",
+          "scenes": [
+            {
+              "url": "db://assets/main.scene",
+              "uuid": "ee6d97bc-bfe8-4e04-9558-e0a0ff312d17"
+            }
+          ],
+          "wasmCompressionMode": false,
+          "binGroupConfig": {
+            "threshold": 16,
+            "enable": false
+          },
+          "packages": {},
+          "__version__": "1.3.9",
+          "__builderUiTaskNavigation": "my9nm9vx-uvhgyu7nrr:16",
+          "taskId": "1798606916476",
+          "__builderUiTaskTime": 1798606916476,
+          "logDest": "project://temp/builder/log/web-mobile12-30-2026 14-01.log"
+        },
+        "time": "12-30-2026 14:01:56",
         "dirty": false
       }
     }

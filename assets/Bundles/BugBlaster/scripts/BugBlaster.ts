@@ -136,8 +136,8 @@ export class BugBlaster extends GameItem {
             }
             if (!configAsset || !iconAssets) return;
             this.levelConfigs = configAsset.json;
-            for (const frame of iconAssets) {
-                // icon001 对应编号 1，目录加载顺序不固定。
+            for (let i = 0; i < iconAssets.length; i++) {
+                const frame = iconAssets[i];
                 this.iconFrames.set(Number(frame.name.slice(4)), frame);
             }
             BugBlasterHomeView.resetTo();
@@ -399,14 +399,14 @@ export class BugBlaster extends GameItem {
         const hasNext = !!this.levelConfigs[this.currentLevel + 1];
         BugBlasterSettlementView.show(this.currentLevel, isWin, this.cardItemMap.size, this.remaining, hasNext);
     }
-    
-    toHomeView(){
+
+    toHomeView() {
         this.base.active = false;
         this.clearLevel();
         BugBlasterHomeView.resetTo();
     }
 
-    onClickQuitBtn(e){
+    onClickQuitBtn(e) {
         if (!this.settled) BugBlasterQuitView.show();
     }
 
