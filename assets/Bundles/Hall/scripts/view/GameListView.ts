@@ -18,6 +18,7 @@ const GameList: GameListItem[] = [
     { icon: "10002", name: "JapenStudent", unlock: false, remoteMD5: "" },
     { icon: "10003", name: "TreasureHunter", unlock: false, remoteMD5: "" },
     { icon: "10004", name: "BugBlaster", unlock: false, remoteMD5: "" },
+    { icon: "10005", name: "PawParade", unlock: false, remoteMD5: "" },
 ]
 
 const GameListKey = "GAME_LIST_KEY";

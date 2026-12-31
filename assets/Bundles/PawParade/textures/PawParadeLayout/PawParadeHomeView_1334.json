@@ -1,0 +1,179 @@
+{
+  "nodes": [
+    {
+      "cx": 375,
+      "cy": 667,
+      "degCW": 0,
+      "flipX": false,
+      "height": 2000,
+      "opacity": 1,
+      "sprite": "bg.png",
+      "width": 750,
+      "viewportCrop": "bg_750x1334.png"
+    },
+    {
+      "cx": 672,
+      "cy": 93,
+      "degCW": 0,
+      "flipX": false,
+      "height": 86,
+      "opacity": 1,
+      "sprite": "btn_round.png",
+      "width": 86
+    },
+    {
+      "cx": 672,
+      "cy": 88.7,
+      "degCW": 0,
+      "flipX": false,
+      "height": 62,
+      "opacity": 1,
+      "sprite": "ic_setting.png",
+      "width": 62
+    },
+    {
+      "cx": 78,
+      "cy": 93,
+      "degCW": 0,
+      "flipX": false,
+      "height": 86,
+      "opacity": 1,
+      "sprite": "btn_round.png",
+      "width": 86
+    },
+    {
+      "cx": 78,
+      "cy": 88.7,
+      "degCW": 0,
+      "flipX": false,
+      "height": 62,
+      "opacity": 1,
+      "sprite": "ic_help.png",
+      "width": 62
+    },
+    {
+      "cx": 375,
+      "cy": 262,
+      "degCW": 0,
+      "flipX": false,
+      "height": 261,
+      "opacity": 1,
+      "sprite": "logo_cn.png",
+      "width": 624
+    },
+    {
+      "cx": 375,
+      "cy": 919,
+      "degCW": 0,
+      "flipX": false,
+      "height": 65,
+      "opacity": 1,
+      "sprite": "ground_shadow.png",
+      "width": 534
+    },
+    {
+      "cx": 375,
+      "cy": 681,
+      "degCW": 0,
+      "flipX": false,
+      "height": 539,
+      "opacity": 1,
+      "sprite": "hero.png",
+      "width": 688
+    },
+    {
+      "cx": 375,
+      "cy": 1050,
+      "degCW": 0,
+      "flipX": false,
+      "height": 124,
+      "opacity": 1,
+      "sprite": "btn_primary.png",
+      "width": 496
+    },
+    {
+      "cx": 375,
+      "cy": 1043,
+      "degCW": 0,
+      "flipX": false,
+      "height": 98,
+      "opacity": 1,
+      "sprite": "txt_play.png",
+      "width": 275
+    },
+    {
+      "cx": 375,
+      "cy": 1200,
+      "degCW": 0,
+      "flipX": false,
+      "height": 94,
+      "opacity": 1,
+      "sprite": "btn_secondary.png",
+      "width": 323
+    },
+    {
+      "cx": 268,
+      "cy": 1195,
+      "degCW": 0,
+      "flipX": false,
+      "height": 64,
+      "opacity": 1,
+      "sprite": "ic_levels.png",
+      "width": 64
+    },
+    {
+      "cx": 411,
+      "cy": 1195,
+      "degCW": 0,
+      "flipX": false,
+      "height": 66,
+      "opacity": 1,
+      "sprite": "txt_levels.png",
+      "width": 186
+    },
+    {
+      "cx": 135,
+      "cy": 1200,
+      "degCW": 0,
+      "flipX": false,
+      "height": 94,
+      "opacity": 1,
+      "sprite": "btn_round_94x94.png",
+      "width": 94
+    },
+    {
+      "cx": 135,
+      "cy": 1195.3,
+      "degCW": 0,
+      "flipX": false,
+      "height": 68,
+      "opacity": 1,
+      "sprite": "ic_shirt.png",
+      "width": 68
+    },
+    {
+      "cx": 615,
+      "cy": 1200,
+      "degCW": 0,
+      "flipX": false,
+      "height": 94,
+      "opacity": 1,
+      "sprite": "btn_round_94x94.png",
+      "width": 94
+    },
+    {
+      "cx": 615,
+      "cy": 1195.3,
+      "degCW": 0,
+      "flipX": false,
+      "height": 68,
+      "opacity": 1,
+      "sprite": "ic_home.png",
+      "width": 68
+    }
+  ],
+  "viewport": [
+    750,
+    1334
+  ]
+}
