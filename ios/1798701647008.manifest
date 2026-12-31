@@ -1,0 +1,12 @@
+{
+    "version": "1.0.0",
+    "bundles": {
+        "BugBlaster": "1c3c9e2f4002f0d4e4be86976733faf3",
+        "Common": "bf94368bff111d9156aa226f9bf89932",
+        "Hall": "6331e0604df2ad5c789ed85c9da51d6e",
+        "JapenStudent": "2f6d47184d27ba8a01afb905ef6f2e99",
+        "PawParade": "d4af8ddd6d62a1d13f2107ef81abd61a",
+        "T2048": "5f64b007173cd7d7108b8ddce312ce08",
+        "TreasureHunter": "76e03d485809e7fb13ef9cdba4d56b09"
+    }
+}
